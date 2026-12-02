@@ -4,8 +4,9 @@
 
 ## Agent Control Path
 
-AI agent runtimes default to the shared gateway through the
-`dcc-mcp` skill and `dccmcp` commands (`dcc-mcp-cli` remains a compatibility alias):
+AI agent runtimes use the `dcc-mcp` skill and `dccmcp` commands
+(`dcc-mcp-cli` remains a compatibility alias). The default local profile may
+call an instance directly; gateway routing is available:
 
 ```bash
 dccmcp search --query "<task>" --dcc-type zbrush
@@ -16,6 +17,9 @@ dccmcp call <tool-slug> --json '{"key":"value"}'
 Use `dccmcp list` for live instances and `dccmcp dcc-types` for
 release-catalog support. IDE users may continue to configure the gateway MCP
 endpoint; adapter-local Python start APIs are for host bootstrap and tests.
+For task evidence in gateway statistics, route calls with
+`--require-gateway --agent-session-id <task-id>`; direct local MCP calls are
+not included in those statistics.
 
 ### CLI availability and updates
 

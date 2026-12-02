@@ -71,7 +71,9 @@ dcc-mcp-zbrush verify --version <version> --dcc-path "<ZBrush path>" --python py
 For sidecar mode, `verify` checks receipt and payload hashes, reads captured
 bootstrap errors, connects to the in-process socket bridge, and calls the safe
 session-info probe. A valid install is not reported as directly usable until
-that host probe succeeds. Afterward start the external process:
+that host probe succeeds. Install `dccmcp` separately using the
+[CLI instructions](README.md#install-or-update-the-cli); the adapter wheel does
+not provide it. Afterward start the external process:
 
 ```bash
 dcc-mcp-zbrush --mode sidecar

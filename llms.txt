@@ -39,6 +39,7 @@ Use the receipt-driven lifecycle; never copy a bridge over the shared Python/ini
 3. Never overwrite the shared Python/init.py file
 4. Restart ZBrush and run verify
 
+Install `dccmcp` separately using the [CLI instructions](README.md#install-or-update-the-cli); the adapter wheel does not provide it.
 Direct instance endpoint: use the OS-assigned `mcp_url` returned by `dccmcp list`. The default gateway endpoint is `http://127.0.0.1:9765/mcp`.
 
 ## MCP config snippets
