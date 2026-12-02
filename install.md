@@ -75,7 +75,7 @@ that host probe succeeds. Afterward start the external process:
 
 ```bash
 dcc-mcp-zbrush --mode sidecar
-dcc-mcp-cli list
+dccmcp list
 ```
 
 Embedded mode is advanced and Python-only. It does not load the Core native

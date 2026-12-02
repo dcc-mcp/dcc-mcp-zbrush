@@ -44,7 +44,7 @@ isolated development Asset Directory, never a shared production startup file.
    cp bridge/plugin/dcc_mcp_zbrush_plugin.py "$ZBRUSH_USER_ASSETS_DIR/"
    ```
 
-3. Restart ZBrush. Use `dcc-mcp-cli list` to inspect the OS-assigned instance
+3. Restart ZBrush. Use `dccmcp list` to inspect the OS-assigned instance
    URL, or connect through `http://127.0.0.1:9765/mcp`.
 
 Or start manually from ZBrush Python console:

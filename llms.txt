@@ -39,17 +39,19 @@ Use the receipt-driven lifecycle; never copy a bridge over the shared Python/ini
 3. Never overwrite the shared Python/init.py file
 4. Restart ZBrush and run verify
 
-MCP endpoint: `http://127.0.0.1:9765/mcp`
+Direct instance endpoint: use the OS-assigned `mcp_url` returned by `dccmcp list`. The default gateway endpoint is `http://127.0.0.1:9765/mcp`.
 
 ## MCP config snippets
 
-### Cursor / Claude Desktop
+### Cursor / Claude Desktop (direct instance)
+
+Replace the URL with the instance `mcp_url` returned by `dccmcp list`.
 
 ```json
 {
   "mcpServers": {
     "dcc-mcp-zbrush": {
-      "url": "http://127.0.0.1:9765/mcp"
+      "url": "<instance-mcp-url>"
     }
   }
 }
@@ -98,7 +100,7 @@ dcc-mcp-zbrush verify --version <version> --dcc-path <ZBrush-path> --python pyth
 ```
 
 ```bash
-dcc-mcp-cli list  # discovers the exact OS-assigned instance URL
+dccmcp list  # discovers the exact OS-assigned instance URL
 ```
 
 ```bash
@@ -114,7 +116,7 @@ SocketBridge.connect()  # sends JSON-RPC ping → expects {"ok": true}
 |Problem|Likely cause|Fix|
 |---|---|---|
 |Connection refused|ZBrush not running|Start ZBrush|
-|MCP endpoint unreachable|Wrong mode or stale direct URL|Start dcc-mcp-zbrush --mode sidecar, then run dcc-mcp-cli list; socket bridge remains on 9876|
+|MCP endpoint unreachable|Wrong mode or stale direct URL|Start dcc-mcp-zbrush --mode sidecar, then run dccmcp list; socket bridge remains on 9876|
 |ZBrushNotAvailableError|Socket bridge is not ready|Run lifecycle status, restart ZBrush, then run verify|
 |partial install|Receipt or managed payload drift|Fail closed; inspect the receipt and backup before retrying|
 |checksum mismatch|Payload is not the fixed official release asset|Do not bypass; select a fixed official version and retry|

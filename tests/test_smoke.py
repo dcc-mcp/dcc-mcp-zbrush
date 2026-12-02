@@ -713,7 +713,7 @@ class TestDocsDrift:
     }
 
     _INSTALL_COMMANDS = ["pip install dcc-mcp-zbrush"]
-    _HEALTH_CHECK_COMMANDS = ["dcc-mcp-cli list"]
+    _HEALTH_CHECK_COMMANDS = ["dccmcp list"]
 
     def _read_doc(self, name: str) -> str:
         """Read a documentation file from the project root."""
@@ -781,11 +781,11 @@ class TestDocsDrift:
 
     def test_health_check_curl_in_readme(self) -> None:
         content = self._read_doc("README.md")
-        assert "dcc-mcp-cli list" in content, "CLI discovery check not found in README.md"
+        assert "dccmcp list" in content, "CLI discovery check not found in README.md"
 
     def test_health_check_curl_in_llms_txt(self) -> None:
         content = self._read_doc("llms.txt")
-        assert "dcc-mcp-cli list" in content, "CLI discovery check not found in llms.txt"
+        assert "dccmcp list" in content, "CLI discovery check not found in llms.txt"
 
     # --- MCP endpoint assertions ---
 
