@@ -236,10 +236,11 @@ AI Agent → Gateway :9765 → OS-assigned MCP instance → ZBrushMcpServer
 |-------|-------|
 | `zbrush-scripting` | `execute_python`, `get_session_info` |
 | `zbrush-scene` | `get_scene_info`, `list_subtools` |
-| `zbrush-subtool` | `select_subtool`, `get_subtool_status` |
+| `zbrush-subtool` | `select_subtool`, `get_subtool_status`, `inspect_active_mesh`, `remesh_active_subtool`, `refine_active_subtool`, `bake_active_subtool_map` |
 | `zbrush-brush` | `create_wrinkle_brush`, `load_wrinkle_brush` |
 | `zbrush-viewport` | `capture_turntable` |
 | `zbrush-interchange` | `export_active_subtool_obj` |
+| `zbrush-import-to-scene` | `import_to_scene` (OBJ assets) |
 | `zbrush-dialog` | `get_active_dialog`, `click_dialog_button` (sidecar on macOS: read and answer a blocking ZBrush note) |
 
 ## Path concepts
