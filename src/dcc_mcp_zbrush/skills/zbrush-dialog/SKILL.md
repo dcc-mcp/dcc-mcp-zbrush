@@ -8,7 +8,7 @@ description: >-
   opened a confirmation note. Not for modelling, export, or general UI automation — use the typed
   ZBrush skills or the shared ui-control skill for those.
 license: MIT
-compatibility: "dcc-mcp-zbrush 0.2+, ZBrush 2026.1+, dcc-mcp-core 0.20.14+, sidecar mode on macOS"
+compatibility: "dcc-mcp-zbrush 0.2+, ZBrush 2026.1+, dcc-mcp-core 0.22.2+, sidecar mode on macOS"
 allowed-tools: Bash Read
 metadata:
   dcc-mcp:

@@ -99,9 +99,8 @@ def test_core_schema_anchor_is_keyed_by_the_core_release() -> None:
         CORE_SCHEMA_ANCHOR_MEASURED_THROUGH,
         core_schema_anchor,
     )
-    from dcc_mcp_zbrush.install_lifecycle import MINIMUM_CORE
 
-    initial = core_schema_anchor(".".join(map(str, MINIMUM_CORE)))
+    initial = core_schema_anchor("0.20.14")
     refreshed = core_schema_anchor("0.20.30")
     published = core_schema_anchor(CORE_ANCHOR_MEASURED_VERSION)
 
@@ -200,10 +199,10 @@ def test_published_core_floor_is_projected_to_all_public_surfaces() -> None:
     repository = Path(__file__).parents[1]
     floor = ".".join(map(str, MINIMUM_CORE))
 
-    assert MINIMUM_CORE == (0, 20, 14)
-    assert f"dcc-mcp-core>={floor},<0.21.0" in (repository / "pyproject.toml").read_text(encoding="utf-8")
-    assert f"dcc-mcp-core >= {floor}, < 0.21.0" in (repository / "README.md").read_text(encoding="utf-8")
-    assert f"dcc-mcp-core >= {floor}, < 0.21.0" in (repository / "install.md").read_text(encoding="utf-8")
+    assert MINIMUM_CORE == (0, 22, 2)
+    assert f"dcc-mcp-core>={floor},<0.23.0" in (repository / "pyproject.toml").read_text(encoding="utf-8")
+    assert f"dcc-mcp-core >= {floor}, < 0.23.0" in (repository / "README.md").read_text(encoding="utf-8")
+    assert f"dcc-mcp-core >= {floor}, < 0.23.0" in (repository / "install.md").read_text(encoding="utf-8")
 
     skill_paths = sorted((repository / "src" / "dcc_mcp_zbrush" / "skills").glob("*/SKILL.md"))
     assert skill_paths
@@ -423,7 +422,7 @@ def test_public_lifecycle_rejects_noncanonical_or_unbounded_adapter_versions(tmp
 
 @pytest.mark.parametrize(
     "core_version",
-    ["0.20.13", "0.20.14rc1", "garbage0.20.14", "0.20", "1." + "9" * 5000 + ".0"],
+    ["0.22.1", "0.22.2rc1", "garbage0.20.14", "0.20", "1." + "9" * 5000 + ".0"],
 )
 def test_public_lifecycle_rejects_noncanonical_or_unbounded_core_versions(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, core_version: str

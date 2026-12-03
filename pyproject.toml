@@ -20,7 +20,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "dcc-mcp-core>=0.20.14,<0.21.0",
+    "dcc-mcp-core>=0.22.2,<0.23.0",
 ]
 
 [project.optional-dependencies]
