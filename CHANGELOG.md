@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.35](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.34...v0.2.35) (2026-12-04)
+
+
+### Bug Fixes
+
+* raise ZBrush Core dependency baseline to 0.22.2 ([ff32aa7](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/ff32aa798c3b51e8222b2910a7c882529cdc9e38))
+
+
+### Documentation
+
+* clarify ZBrush CLI prerequisites ([ed4d717](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/ed4d717748705a11e6227f2c80e3d1b55be64aff))
+* complete bundled skill table ([e77b96b](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/e77b96b65286cb568cba0baf44c1b777b8661d40))
+* refresh the generated DCC-MCP host matrix pointer ([#117](https://github.com/dcc-mcp/dcc-mcp-zbrush/issues/117)) ([2774217](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/277421737ded66b2699562fa067f4f50b21500e0))
+* refresh ZBrush agent CLI guidance ([e62fa81](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/e62fa815922e587fb69e5d6ec88dcaf4f937b7b5))
+
 ## [0.2.34](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.33...v0.2.34) (2026-11-12)
 
 
