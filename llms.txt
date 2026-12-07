@@ -87,10 +87,10 @@ Replace the URL with the instance `mcp_url` returned by `dccmcp list`.
 |---|---|
 |zbrush-scripting|execute_python, get_session_info|
 |zbrush-scene|get_scene_info, list_subtools|
-|zbrush-subtool|—|
+|zbrush-subtool|select_subtool, get_subtool_status, inspect_active_mesh, remesh_active_subtool, refine_active_subtool, bake_active_subtool_map|
 |zbrush-brush|create_wrinkle_brush, load_wrinkle_brush|
 |zbrush-viewport|capture_turntable|
-|zbrush-interchange|—|
+|zbrush-interchange|export_active_subtool_obj|
 |zbrush-import-to-scene|import_to_scene|
 |zbrush-dialog|get_active_dialog, click_dialog_button|
 
@@ -122,7 +122,7 @@ SocketBridge.connect()  # sends JSON-RPC ping → expects {"ok": true}
 |partial install|Receipt or managed payload drift|Fail closed; inspect the receipt and backup before retrying|
 |checksum mismatch|Payload is not the fixed official release asset|Do not bypass; select a fixed official version and retry|
 |subprocess fails|ZBrush Python VM does not support subprocess|Use execute_python skill instead|
-|Calls return ZBRUSH_BLOCKED or time out while ZBrush looks frozen|A modal note (popup) blocks the ZBrush main thread|load_skill zbrush-dialog, call get_active_dialog, then click_dialog_button; never resend the timed-out call|
+|Calls return ZBRUSH_BLOCKED or time out while ZBrush looks frozen|The bridge cannot respond; a long native operation or a modal note may be responsible|Do not automatically retry a timed-out mutation. On macOS sidecar, inspect with zbrush-dialog if authorized; only choose a verified button when appropriate, and obtain approval for destructive confirmation. On other platforms use the scoped ui-control route if authorized. If no dialog is visible, wait and inspect the scene after recovery.|
 |ZBrush version < 2026.1|No Python SDK available|Upgrade to ZBrush 2026.1+|
 
 ## External docs
