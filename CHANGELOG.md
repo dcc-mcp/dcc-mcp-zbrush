@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.36](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.35...v0.2.36) (2026-12-12)
+
+
+### Features
+
+* refresh DCC Buddy branding for ZBrush ([c2d725a](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/c2d725a61f73055945431fe15cafa1cb05e54a6c))
+* refresh DCC Buddy branding for ZBrush ([014d10b](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/014d10b23d63270dd58e0292d20c09563b7a275e))
+
 ## [0.2.35](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.34...v0.2.35) (2026-12-04)
 
 
