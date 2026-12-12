@@ -1,18 +1,21 @@
-# dcc-mcp-zbrush
+# DCC Buddy for ZBrush
 
 <p align="center">
-  <img src="docs/assets/dcc-mcp-zbrush.svg" alt="DCC-MCP · ZBRUSH" width="600">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dcc-buddy-zbrush-dark.svg">
+    <img src="docs/assets/dcc-mcp-zbrush.svg" alt="DCC Buddy for ZBrush" width="600">
+  </picture>
 </p>
 
 <!-- dcc-mcp-coverage-pointer:start -->
 <!-- Generated from dcc-mcp-catalog.yml by scripts/generate_adapter_pointer.py in dcc-mcp/dcc-mcp-core. Do not edit by hand. -->
-## Part of the DCC-MCP host matrix
+## Part of the DCC Buddy host matrix
 
-**dcc-mcp-zbrush** — ZBrush adapter for DCC-MCP.
+**dcc-mcp-zbrush** — ZBrush adapter for DCC Buddy.
 
-It is one of **49 host adapters** in the DCC-MCP catalog. Every adapter speaks the same
-MCP protocol and builds on the same core runtime contract; each one exposes the tools
-its own host needs on top of that.
+It is one of **49 host adapters** in the DCC Buddy catalog. Every adapter speaks the
+same MCP protocol and builds on the same core runtime contract; each one exposes the
+tools its own host needs on top of that.
 
 - [All host adapters and install metadata](https://dcc-mcp.github.io/ecosystem)
 - [Host matrix on the core README](https://github.com/dcc-mcp/dcc-mcp-core#readme)
@@ -124,12 +127,12 @@ Launch or restart ZBrush, then start the external MCP sidecar:
 dcc-mcp-zbrush --mode sidecar --socket-port 9876
 ```
 
-The plugin registers a top-level **DCC MCP** palette through the official
+The plugin registers a top-level **DCC Buddy** palette through the official
 ZBrush Python SDK with these actions:
 
 - **Copy Instance ID**
 - **Server Info**
-- **About DCC MCP**
+- **About DCC Buddy**
 
 Instance identity belongs to the MCP server. In embedded mode the first two
 actions read the public `DccServerBase` runtime context. The standalone
@@ -210,7 +213,7 @@ AI Agent → Gateway :9765 → OS-assigned MCP instance → ZBrushMcpServer
 - Bundled skills: `zbrush-scripting`, `zbrush-scene`, `zbrush-subtool`, `zbrush-brush`, `zbrush-viewport`, `zbrush-interchange`, `zbrush-import-to-scene`, `zbrush-dialog`
 - In-process executor for ZBrush's embedded Python VM
 - Optional socket bridge plugin for sidecar deployments
-- Top-level DCC MCP palette registered through `zbrush.commands`
+- Top-level DCC Buddy palette registered through `zbrush.commands`
 - Gateway election compatible with `dcc-mcp-core`
 
 ## Requirements

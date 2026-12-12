@@ -4,8 +4,8 @@ Copy this file into ZStartup/ZPlugs64 or expose it via ZBRUSH_PLUGIN_PATH.
 It listens on TCP port 9876 (override with DCC_MCP_ZBRUSH_SOCKET_PORT) and
 executes JSON-RPC requests against ``zbrush.commands``.
 
-Registers a top-level DCC MCP palette with Copy Instance ID, Server Info, and
-About DCC MCP actions through the official ZBrush Python SDK.
+Registers a top-level DCC Buddy palette with Copy Instance ID, Server Info, and
+About DCC Buddy actions through the official ZBrush Python SDK.
 """
 
 from __future__ import annotations
@@ -1294,7 +1294,7 @@ def bootstrap_bridge() -> Optional[threading.Thread]:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# Unified DCC MCP menu actions (PIP-2905)
+# Unified DCC Buddy menu actions (PIP-2905)
 # ──────────────────────────────────────────────────────────────────────────────
 # The sidecar plugin must remain self-contained because dcc-mcp-zbrush runs in
 # an external process and may not be importable in ZBrush's embedded VM.
@@ -1302,7 +1302,7 @@ def bootstrap_bridge() -> Optional[threading.Thread]:
 
 
 def dcc_mcp_copy_instance_id() -> None:
-    """Copy the DCC MCP instance UUID to the system clipboard."""
+    """Copy the DCC Buddy instance UUID to the system clipboard."""
     try:
         from dcc_mcp_zbrush._menu import copy_instance_id
 
@@ -1312,7 +1312,7 @@ def dcc_mcp_copy_instance_id() -> None:
 
 
 def dcc_mcp_show_server_info() -> None:
-    """Show DCC MCP server information."""
+    """Show DCC Buddy server information."""
     try:
         from dcc_mcp_zbrush._menu import show_server_info
 
@@ -1322,7 +1322,7 @@ def dcc_mcp_show_server_info() -> None:
 
 
 def dcc_mcp_show_about() -> None:
-    """Show About DCC MCP dialog."""
+    """Show About DCC Buddy dialog."""
     try:
         from dcc_mcp_zbrush._menu import show_about
 
@@ -1360,7 +1360,7 @@ def _show_message(title: str, message: str) -> None:
 def _fallback_copy_instance_id() -> None:
     """Fail closed when the external sidecar identity is unavailable."""
     _show_message(
-        "DCC MCP — Copy Instance ID",
+        "DCC Buddy — Copy Instance ID",
         "Instance ID is owned by the external MCP server and is unavailable "
         "inside this standalone plugin. Run `dcc-mcp-cli list` from a terminal.",
     )
@@ -1389,15 +1389,13 @@ def _fallback_server_info() -> None:
         f"Python: {sys.version.split()[0]}\n\n"
         "Run `dcc-mcp-cli list` for the external server identity and URL."
     )
-    _show_message("DCC MCP — Server Info", msg)
+    _show_message("DCC Buddy — Server Info", msg)
 
 
 def _fallback_about() -> None:
     """Fallback: show about dialog."""
-    msg = (
-        "dcc-mcp-zbrush\nDCC MCP — shared infrastructure for DCC automation.\nhttps://github.com/dcc-mcp/dcc-mcp-zbrush"
-    )
-    _show_message("About DCC MCP", msg)
+    msg = "DCC Buddy for ZBrush\ndcc-mcp-zbrush\nhttps://github.com/dcc-mcp/dcc-mcp-zbrush"
+    _show_message("About DCC Buddy", msg)
 
 
 def _on_copy_instance_id(_sender: str) -> None:
@@ -1413,17 +1411,17 @@ def _on_show_about(_sender: str) -> None:
 
 
 def _install_menu(zbc: Any = None) -> bool:
-    """Install the top-level DCC MCP palette before entering the host pump."""
+    """Install the top-level DCC Buddy palette before entering the host pump."""
     zbc = zbc or _import_zbc()
-    if not zbc.exists("DCC MCP") and not zbc.add_palette("DCC MCP", docking_bar=1):
+    if not zbc.exists("DCC Buddy") and not zbc.add_palette("DCC Buddy", docking_bar=1):
         return False
     actions = (
-        ("Copy Instance ID", "Copy the DCC MCP instance UUID to the clipboard.", _on_copy_instance_id),
-        ("Server Info", "Show DCC MCP server and runtime information.", _on_show_server_info),
-        ("About DCC MCP", "Show adapter and ZBrush version information.", _on_show_about),
+        ("Copy Instance ID", "Copy the DCC Buddy instance UUID to the clipboard.", _on_copy_instance_id),
+        ("Server Info", "Show DCC Buddy server and runtime information.", _on_show_server_info),
+        ("About DCC Buddy", "Show adapter and ZBrush version information.", _on_show_about),
     )
     for label, info, callback in actions:
-        item_path = f"DCC MCP:{label}"
+        item_path = f"DCC Buddy:{label}"
         if not zbc.exists(item_path) and not zbc.add_button(item_path, info, callback):
             return False
     return True

@@ -205,11 +205,11 @@ def test_bridge_registers_official_palette_and_buttons() -> None:
     zbc.add_button.return_value = True
 
     assert bridge._install_menu(zbc) is True
-    zbc.add_palette.assert_called_once_with("DCC MCP", docking_bar=1)
+    zbc.add_palette.assert_called_once_with("DCC Buddy", docking_bar=1)
     assert [args.args[0] for args in zbc.add_button.call_args_list] == [
-        "DCC MCP:Copy Instance ID",
-        "DCC MCP:Server Info",
-        "DCC MCP:About DCC MCP",
+        "DCC Buddy:Copy Instance ID",
+        "DCC Buddy:Server Info",
+        "DCC Buddy:About DCC Buddy",
     ]
 
 
@@ -226,7 +226,7 @@ def test_bridge_menu_callbacks_accept_sender_and_dispatch_actions() -> None:
     assert bridge._install_menu(zbc) is True
     callbacks = [args.args[2] for args in zbc.add_button.call_args_list]
     for callback in callbacks:
-        callback("DCC MCP:test")
+        callback("DCC Buddy:test")
 
     bridge.dcc_mcp_copy_instance_id.assert_called_once_with()
     bridge.dcc_mcp_show_server_info.assert_called_once_with()

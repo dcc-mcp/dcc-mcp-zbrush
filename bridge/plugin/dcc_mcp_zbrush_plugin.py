@@ -41,7 +41,7 @@ if __name__ == "__main__":
         import dcc_mcp_zbrush
 
         if not dcc_mcp_zbrush.install_menu():
-            print("dcc-mcp-zbrush — failed to register DCC MCP palette")  # noqa: T201
+            print("dcc-mcp-zbrush — failed to register DCC Buddy palette")  # noqa: T201
         if _autostart_enabled():
             dcc_mcp_zbrush.start_server(mode="embedded")
     except BaseException as exc:
