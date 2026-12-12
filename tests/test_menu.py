@@ -191,11 +191,11 @@ class TestInstallMenu:
         zbc.add_button.return_value = True
 
         assert install_menu(zbc) is True
-        zbc.add_palette.assert_called_once_with("DCC MCP", docking_bar=1)
+        zbc.add_palette.assert_called_once_with("DCC Buddy", docking_bar=1)
         assert [args.args[0] for args in zbc.add_button.call_args_list] == [
-            "DCC MCP:Copy Instance ID",
-            "DCC MCP:Server Info",
-            "DCC MCP:About DCC MCP",
+            "DCC Buddy:Copy Instance ID",
+            "DCC Buddy:Server Info",
+            "DCC Buddy:About DCC Buddy",
         ]
         assert all(call_args.args[2].__name__.startswith("_on_") for call_args in zbc.add_button.call_args_list)
 
@@ -205,9 +205,9 @@ class TestInstallMenu:
         with patch.object(_menu, "copy_instance_id") as copy:
             with patch.object(_menu, "show_server_info") as server_info:
                 with patch.object(_menu, "show_about") as about:
-                    _menu._on_copy_instance_id("DCC MCP:Copy Instance ID")
-                    _menu._on_show_server_info("DCC MCP:Server Info")
-                    _menu._on_show_about("DCC MCP:About DCC MCP")
+                    _menu._on_copy_instance_id("DCC Buddy:Copy Instance ID")
+                    _menu._on_show_server_info("DCC Buddy:Server Info")
+                    _menu._on_show_about("DCC Buddy:About DCC Buddy")
 
         copy.assert_called_once_with()
         server_info.assert_called_once_with()

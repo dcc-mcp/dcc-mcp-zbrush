@@ -1,5 +1,10 @@
 # Install and lifecycle operations
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dcc-buddy-zbrush-icon-dark.svg">
+  <img align="right" src="docs/assets/dcc-buddy-zbrush-icon.svg" width="32" height="32" alt="">
+</picture>
+
 ## Requirements
 
 This is the canonical install SOP for `dcc-mcp-zbrush`. ZBrush 2026.1 or

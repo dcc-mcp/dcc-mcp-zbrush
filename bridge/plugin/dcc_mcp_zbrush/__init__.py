@@ -4,10 +4,10 @@ Install by copying the whole ``bridge/plugin/dcc_mcp_zbrush`` folder into a
 ``ZBRUSH_PLUGIN_PATH`` entry or by adding this repo's ``src`` tree to
 ``PYTHONPATH``.
 
-Registers a top-level DCC MCP palette (PIP-2905):
+Registers a top-level DCC Buddy palette (PIP-2905):
   dcc_mcp_copy_instance_id()  — Copy instance UUID to clipboard
   dcc_mcp_show_server_info()  — Show server status dialog
-  dcc_mcp_show_about()        — Show About DCC MCP dialog
+  dcc_mcp_show_about()        — Show About DCC Buddy dialog
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ def _autostart_enabled() -> bool:
 
 
 def dcc_mcp_copy_instance_id() -> None:
-    """Copy the DCC MCP instance UUID to the system clipboard."""
+    """Copy the DCC Buddy instance UUID to the system clipboard."""
     try:
         from dcc_mcp_zbrush._menu import copy_instance_id
 
@@ -35,7 +35,7 @@ def dcc_mcp_copy_instance_id() -> None:
 
 
 def dcc_mcp_show_server_info() -> None:
-    """Show DCC MCP server information."""
+    """Show DCC Buddy server information."""
     try:
         from dcc_mcp_zbrush._menu import show_server_info
 
@@ -45,7 +45,7 @@ def dcc_mcp_show_server_info() -> None:
 
 
 def dcc_mcp_show_about() -> None:
-    """Show About DCC MCP dialog."""
+    """Show About DCC Buddy dialog."""
     try:
         from dcc_mcp_zbrush._menu import show_about
 
@@ -67,19 +67,19 @@ def _on_show_about(_sender: str) -> None:
 
 
 def install_menu(zbc: Any = None) -> bool:
-    """Install the top-level DCC MCP palette through the official SDK."""
+    """Install the top-level DCC Buddy palette through the official SDK."""
     if zbc is None:
         import zbrush.commands as zbc  # noqa: PLC0415
 
-    if not zbc.exists("DCC MCP") and not zbc.add_palette("DCC MCP", docking_bar=1):
+    if not zbc.exists("DCC Buddy") and not zbc.add_palette("DCC Buddy", docking_bar=1):
         return False
     actions = (
-        ("Copy Instance ID", "Copy the DCC MCP instance UUID to the clipboard.", _on_copy_instance_id),
-        ("Server Info", "Show DCC MCP server and runtime information.", _on_show_server_info),
-        ("About DCC MCP", "Show adapter and ZBrush version information.", _on_show_about),
+        ("Copy Instance ID", "Copy the DCC Buddy instance UUID to the clipboard.", _on_copy_instance_id),
+        ("Server Info", "Show DCC Buddy server and runtime information.", _on_show_server_info),
+        ("About DCC Buddy", "Show adapter and ZBrush version information.", _on_show_about),
     )
     for label, info, callback in actions:
-        item_path = f"DCC MCP:{label}"
+        item_path = f"DCC Buddy:{label}"
         if not zbc.exists(item_path) and not zbc.add_button(item_path, info, callback):
             return False
     return True
@@ -89,7 +89,7 @@ def install_menu(zbc: Any = None) -> bool:
 
 if __name__ == "__main__":
     if not install_menu():
-        print("dcc-mcp-zbrush — failed to register DCC MCP palette")  # noqa: T201
+        print("dcc-mcp-zbrush — failed to register DCC Buddy palette")  # noqa: T201
     if _autostart_enabled():
         import dcc_mcp_zbrush  # noqa: PLC0415
 

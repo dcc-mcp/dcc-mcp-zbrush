@@ -1,0 +1,31 @@
+{
+  "product": "DCC Buddy",
+  "host": "zbrush",
+  "source": "dcc-mcp/artwork",
+  "revision": "93d5f7b55ddb6877c1e3857d3e64252e6b17d667",
+  "version": "0.2.0-rc.1",
+  "manifest": "studio/adapters/manifest.json",
+  "manifestSha256": "29e3a18cd433cdf2c53e8a2fc39cbd134d61b2cbda1989c59490e35a804f4e74",
+  "assets": [
+    {
+      "path": "docs/assets/dcc-mcp-zbrush.svg",
+      "source": "studio/adapters/zbrush/lockup-light.svg",
+      "sha256": "43fc7a15e4751f606d7627e250bfb6614a17ebcdd4ef30bafac213963809a21b"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-zbrush-dark.svg",
+      "source": "studio/adapters/zbrush/lockup-dark.svg",
+      "sha256": "3fa955076f3048e85de3dc9b8d4dcbc1806349da00a5c1f0f6d7516a242c30ff"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-zbrush-icon.svg",
+      "source": "studio/adapters/zbrush/icon-light.svg",
+      "sha256": "dc6316d5b8a2982c9e2193e74b24fae44295aaafc7fb37bc08fbf09868a8d5f9"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-zbrush-icon-dark.svg",
+      "source": "studio/adapters/zbrush/icon-dark.svg",
+      "sha256": "67cf03be716de73904e37b13411f96b7f58e8bd698b4bf86e1969f3812fc8a44"
+    }
+  ]
+}

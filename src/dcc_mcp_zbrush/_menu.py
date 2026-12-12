@@ -1,6 +1,6 @@
-"""Unified DCC MCP menu helpers for ZBrush (PIP-2794 / PIP-2905).
+"""Unified DCC Buddy menu helpers for ZBrush (PIP-2794 / PIP-2905).
 
-Provides Copy Instance ID, Server Info, and About DCC MCP actions.
+Provides Copy Instance ID, Server Info, and About DCC Buddy actions.
 Works in embedded mode (server in-process) and sidecar mode (bridge plugin).
 """
 
@@ -15,7 +15,7 @@ from typing import Any, Iterator, Optional
 logger = logging.getLogger(__name__)
 
 _DEFAULT_GATEWAY_PORT = 9765
-_MENU_PATH = "DCC MCP"
+_MENU_PATH = "DCC Buddy"
 
 
 # ── server helpers ──────────────────────────────────────────────────────────
@@ -137,11 +137,11 @@ def _show_message(title: str, message: str) -> None:
 
 
 def copy_instance_id() -> None:
-    """Copy the DCC MCP instance UUID to the system clipboard."""
+    """Copy the DCC Buddy instance UUID to the system clipboard."""
     instance_id = _resolve_instance_id()
     if not instance_id:
         _show_message(
-            "DCC MCP — Copy Instance ID",
+            "DCC Buddy — Copy Instance ID",
             "No registered instance ID is available. Start the MCP server with "
             "gateway registration enabled, or run `dcc-mcp-cli list` from a terminal.",
         )
@@ -149,11 +149,11 @@ def copy_instance_id() -> None:
     try:
         _set_clipboard_text(instance_id)
     except RuntimeError as exc:
-        _show_message("DCC MCP — Copy Instance ID", str(exc))
+        _show_message("DCC Buddy — Copy Instance ID", str(exc))
         return
-    logger.info("DCC MCP: Instance ID copied to clipboard: %s", instance_id)
+    logger.info("DCC Buddy: Instance ID copied to clipboard: %s", instance_id)
     if _is_inside_zbrush():
-        print(f"DCC MCP: Instance ID copied to clipboard: {instance_id}")  # noqa: T201
+        print(f"DCC Buddy: Instance ID copied to clipboard: {instance_id}")  # noqa: T201
 
 
 def show_server_info() -> None:
@@ -190,7 +190,7 @@ def show_server_info() -> None:
         f"Adapter Version: {__version__}\n"
         f"Python: {sys.version.split()[0]}"
     )
-    _show_message("DCC MCP — Server Info", msg)
+    _show_message("DCC Buddy — Server Info", msg)
 
 
 def show_about() -> None:
@@ -203,10 +203,10 @@ def show_about() -> None:
         f"dcc-mcp-zbrush v{__version__}\n"
         f"ZBrush {zbrush_version}\n"
         f"Python {sys.version.split()[0]}\n\n"
-        "DCC MCP — shared infrastructure for DCC automation.\n"
+        "DCC Buddy — shared infrastructure for DCC automation.\n"
         "https://github.com/dcc-mcp/dcc-mcp-zbrush"
     )
-    _show_message("About DCC MCP", msg)
+    _show_message("About DCC Buddy", msg)
 
 
 def _on_copy_instance_id(_sender: str) -> None:
@@ -222,7 +222,7 @@ def _on_show_about(_sender: str) -> None:
 
 
 def install_menu(zbc: Any = None) -> bool:
-    """Install the top-level DCC MCP palette through the official ZBrush SDK."""
+    """Install the top-level DCC Buddy palette through the official ZBrush SDK."""
     zbc = zbc or _zbrush_commands()
     if zbc is None:
         return False
@@ -231,9 +231,9 @@ def install_menu(zbc: Any = None) -> bool:
         return False
 
     actions = (
-        ("Copy Instance ID", "Copy the DCC MCP instance UUID to the clipboard.", _on_copy_instance_id),
-        ("Server Info", "Show DCC MCP server and runtime information.", _on_show_server_info),
-        ("About DCC MCP", "Show adapter and ZBrush version information.", _on_show_about),
+        ("Copy Instance ID", "Copy the DCC Buddy instance UUID to the clipboard.", _on_copy_instance_id),
+        ("Server Info", "Show DCC Buddy server and runtime information.", _on_show_server_info),
+        ("About DCC Buddy", "Show adapter and ZBrush version information.", _on_show_about),
     )
     for label, info, callback in actions:
         item_path = f"{_MENU_PATH}:{label}"
