@@ -34,7 +34,7 @@ Progressive loading stages for `dcc-mcp-zbrush`. Minimal mode loads **bootstrap 
 |-------|-------|-------|
 | `zbrush-scripting` | `execute_python`, `get_session_info` | thin-harness |
 | `zbrush-scene` | `get_scene_info`, `list_subtools` | domain |
-| `zbrush-subtool` | `select_subtool`, `get_subtool_status`, `inspect_active_mesh`, `refine_active_subtool`, `bake_active_subtool_map` | domain |
+| `zbrush-subtool` | `select_subtool`, `get_subtool_status`, `inspect_active_mesh`, `remesh_active_subtool`, `refine_active_subtool`, `bake_active_subtool_map` | domain |
 | `zbrush-brush` | `create_wrinkle_brush`, `load_wrinkle_brush` | domain |
 | `zbrush-viewport` | `capture_turntable` | domain |
 | `zbrush-interchange` | `export_active_subtool_obj` | domain |
