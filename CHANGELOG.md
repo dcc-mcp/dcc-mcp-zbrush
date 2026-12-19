@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.37](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.36...v0.2.37) (2026-12-16)
+
+
+### Documentation
+
+* clarify blocked ZBrush recovery ([#121](https://github.com/dcc-mcp/dcc-mcp-zbrush/issues/121)) ([8dff1c4](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/8dff1c4fa65414f6ad8d3b5d3605473eb034cb92))
+
 ## [0.2.36](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.35...v0.2.36) (2026-12-12)
 
 
