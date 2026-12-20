@@ -36,6 +36,9 @@ def test_export_model_state_maps_mesh_and_explicit_unknown_checks() -> None:
     assert state["meshes"][0]["vertex_count"] == 1234
     assert state["meshes"][0]["bounds"]["max"] == [1.0, 2.0, 3.0]
     assert state["subtools"][1]["active"] is True
+    assert state["subtools"][1]["raw_status"] == 3
+    assert state["subtools"][1]["folder_visible"] is True
+    assert state["subtools"][1]["lock_state"] == "unavailable"
 
 
 def test_export_model_state_requires_six_bound_values() -> None:
@@ -45,16 +48,32 @@ def test_export_model_state_requires_six_bound_values() -> None:
     zbc.get_subtool_count.return_value = 1
     zbc.get_subtool_status.return_value = 1
     zbc.get_active_tool_path.return_value = "/ZBrush/hero.ZTL"
-    zbc.query_mesh3d.side_effect = lambda prop: {
-        0: [1.0], 1: [1.0], 2: [0.0, 0.0], 3: [0.0, 0.0, 1.0, 1.0]
-    }[prop]
+    zbc.query_mesh3d.side_effect = lambda prop: {0: [1.0], 1: [1.0], 2: [0.0, 0.0], 3: [0.0, 0.0, 1.0, 1.0]}[prop]
     with patch(
         "dcc_mcp_zbrush._skill_host.run_in_zbrush",
         lambda embedded, *_args, **_kwargs: embedded(zbc),
     ):
-        try:
-            mod.export_model_state()
-        except RuntimeError as exc:
-            assert "invalid mesh bounds" in str(exc)
-        else:
-            raise AssertionError("invalid bounds were accepted")
+        result = mod.export_model_state()
+
+    assert result["success"] is False
+    assert result["error"] == "RuntimeError"
+    assert "invalid mesh bounds" in result["message"]
+
+
+def test_export_model_state_allows_missing_bounds_for_non_polymesh() -> None:
+    mod = _load_script("zbrush-model-state", "export_model_state.py")
+    zbc = MagicMock()
+    zbc.get_active_subtool_index.return_value = 0
+    zbc.get_subtool_count.return_value = 1
+    zbc.get_subtool_status.return_value = 1
+    zbc.get_active_tool_path.return_value = ""
+    zbc.query_mesh3d.side_effect = lambda prop: {0: [], 1: [], 2: [], 3: []}[prop]
+    zbc.is_polymesh3d_solid.return_value = False
+    with patch(
+        "dcc_mcp_zbrush._skill_host.run_in_zbrush",
+        lambda embedded, *_args, **_kwargs: embedded(zbc),
+    ):
+        result = mod.export_model_state()
+
+    assert result["success"] is True
+    assert result["context"]["meshes"][0]["bounds_unavailable"] is True

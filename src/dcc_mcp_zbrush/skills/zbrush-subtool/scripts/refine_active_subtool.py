@@ -14,6 +14,11 @@ def _refine(
     polish: float,
     inflate: float,
 ) -> dict:
+    if not 0 <= subdivision_levels <= 3:
+        raise ValueError("subdivision_levels must be between 0 and 3")
+    if not -100 <= polish <= 100 or not -100 <= inflate <= 100:
+        raise ValueError("polish and inflate must be between -100 and 100")
+    before = _mesh_count(zbc)
     for _ in range(subdivision_levels):
         zbc.press("Tool:Geometry:Divide")
     if polish:
@@ -27,7 +32,20 @@ def _refine(
         "subdivision_levels": subdivision_levels,
         "polish": float(polish),
         "inflate": float(inflate),
+        "face_count_before": before,
+        "face_count_after": _mesh_count(zbc),
     }
+
+
+def _mesh_count(zbc, property_id: int = 1):
+    try:
+        values = zbc.query_mesh3d(property_id)
+        if not values:
+            return None
+        value = float(values[0])
+        return int(value) if value >= 0 else None
+    except (TypeError, ValueError, IndexError):
+        return None
 
 
 @skill_entry

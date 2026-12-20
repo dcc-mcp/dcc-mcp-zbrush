@@ -288,6 +288,42 @@ def test_bridge_dispatches_refine_active_subtool_on_host_thread() -> None:
     ]
 
 
+def test_bridge_dispatches_model_state_with_raw_status_and_contract_fields() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    mock_zbc.get_active_subtool_index.return_value = 0
+    mock_zbc.get_subtool_count.return_value = 1
+    mock_zbc.get_subtool_status.return_value = 3
+    mock_zbc.get_active_tool_path.return_value = r"F:\models\signal_forge"
+    mock_zbc.query_mesh3d.side_effect = lambda property_id: {
+        0: [12.0],
+        1: [24.0],
+        2: [-1.0, -2.0, -3.0, 1.0, 2.0, 3.0],
+        3: [0.0, 0.0, 1.0, 1.0],
+    }[property_id]
+    mock_zbc.is_polymesh3d_solid.return_value = True
+    mock_zbc.exists.return_value = False
+    bridge._import_zbc = lambda: mock_zbc
+
+    response = bridge._handle_zbrush_request("export_model_state", {}, 44)
+    state = response["result"]
+
+    assert state["schema_name"] == "dcc-mcp/model-state"
+    assert state["schema_version"] == 1
+    assert state["subtools"][0] == {
+        "index": 0,
+        "visible": True,
+        "raw_status": 3,
+        "folder_visible": True,
+        "lock_state": "unavailable",
+        "active": True,
+    }
+
+    from dcc_mcp_core.verification import validate_state_export
+
+    validate_state_export(state, "dcc-mcp/model-state")
+
+
 def test_bridge_dispatches_remesh_active_subtool_quietly() -> None:
     bridge = _load_bridge_plugin()
     mock_zbc = MagicMock()

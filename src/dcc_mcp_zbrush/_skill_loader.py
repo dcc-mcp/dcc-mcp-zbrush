@@ -21,7 +21,7 @@ STAGES: Tuple[str, ...] = (
 STAGE_SKILLS: dict[str, Tuple[str, ...]] = {
     "bootstrap": ("zbrush-scripting",),
     "scene": ("zbrush-scene",),
-    "authoring": ("zbrush-subtool", "zbrush-brush"),
+    "authoring": ("zbrush-subtool", "zbrush-brush", "zbrush-model-state"),
     "presentation": ("zbrush-viewport",),
     "interchange": ("zbrush-interchange",),
     "pipeline": ("zbrush-import-to-scene",),

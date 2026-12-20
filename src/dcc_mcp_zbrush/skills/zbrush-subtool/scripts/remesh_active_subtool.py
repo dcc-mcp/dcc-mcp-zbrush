@@ -24,11 +24,23 @@ def _remesh(zbc, target_face_count: int, duplicate: bool) -> dict:
 
     face_count_before = int(zbc.query_mesh3d(1)[0])
     started = time.perf_counter()
-    with quiet_ui_actions(zbc):
-        if duplicate:
-            zbc.press(_DUPLICATE_CONTROL)
-        zbc.set(_TARGET_CONTROL, target_face_count / 1000.0)
-        zbc.press(_REMESH_CONTROL)
+    duplicated = False
+    try:
+        with quiet_ui_actions(zbc):
+            if duplicate:
+                zbc.press(_DUPLICATE_CONTROL)
+                duplicated = True
+            zbc.set(_TARGET_CONTROL, target_face_count / 1000.0)
+            zbc.press(_REMESH_CONTROL)
+    except Exception as exc:
+        rollback = "not_attempted"
+        if duplicated:
+            try:
+                zbc.press("Tool:SubTool:Delete")
+                rollback = "duplicate_deleted"
+            except Exception:
+                rollback = "failed"
+        raise RuntimeError(f"ZRemesher failed; rollback={rollback}: {exc}") from exc
     elapsed_seconds = time.perf_counter() - started
 
     path = str(zbc.get_active_tool_path() or "")
