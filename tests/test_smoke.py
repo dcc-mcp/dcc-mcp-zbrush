@@ -710,6 +710,7 @@ class TestDocsDrift:
         "zbrush-viewport",
         "zbrush-interchange",
         "zbrush-dialog",
+        "zbrush-model-state",
     }
 
     _INSTALL_COMMANDS = ["pip install dcc-mcp-zbrush"]

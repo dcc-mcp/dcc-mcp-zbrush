@@ -95,6 +95,9 @@ bundled_skills:
     tools:
       - get_active_dialog
       - click_dialog_button
+  - name: zbrush-model-state
+    tools:
+      - export_model_state
 
 key_files:
   - path: src/dcc_mcp_zbrush/server.py

@@ -21,6 +21,7 @@ _SKILL_DIRS = (
     "zbrush-interchange",
     "zbrush-import-to-scene",
     "zbrush-dialog",
+    "zbrush-model-state",
 )
 # Sidecar-only skills never call zbrush.commands and must run while a note
 # blocks the ZBrush main thread; routing them there would queue them behind

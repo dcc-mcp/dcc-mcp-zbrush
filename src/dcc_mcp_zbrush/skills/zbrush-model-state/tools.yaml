@@ -1,0 +1,21 @@
+tools:
+  - name: export_model_state
+    description: >-
+      Export the active ZBrush tool as dcc-mcp/model-state@1. Reports mesh
+      counts, bounds, UV coverage, subtool visibility, and explicit unavailable
+      checks for host-limited materials, non-manifold, and Euler data.
+    source_file: scripts/export_model_state.py
+    execution: sync
+    affinity: main
+    group: diagnostics
+    annotations:
+      read_only_hint: true
+      idempotent_hint: true
+    input_schema:
+      type: object
+      properties: {}
+    next-tools:
+      on-success:
+        - zbrush_viewport__capture_turntable
+      on-failure:
+        - zbrush_scene__get_scene_info

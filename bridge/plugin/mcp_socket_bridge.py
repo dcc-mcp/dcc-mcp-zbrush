@@ -123,6 +123,8 @@ def _handle_zbrush_request(method: Any, params: Dict[str, Any], req_id: Any) -> 
             )
         elif method == "inspect_active_mesh":
             result = _inspect_active_mesh()
+        elif method == "export_model_state":
+            result = _export_model_state()
         elif method == "bake_active_subtool_map":
             result = _bake_active_subtool_map(
                 str(params.get("map_type", "")),
@@ -544,6 +546,57 @@ def _inspect_active_mesh() -> Dict[str, Any]:
         "has_uvs": has_uvs,
         "mesh_area": float(zbc.query_mesh3d(8)[0]),
         "solid": bool(zbc.is_polymesh3d_solid()),
+    }
+
+
+def _export_model_state() -> Dict[str, Any]:
+    """Return the portable model-state contract from host-visible ZBrush data."""
+    zbc = _import_zbc()
+    active_index = int(zbc.get_active_subtool_index())
+    subtool_count = int(zbc.get_subtool_count())
+    path = str(zbc.get_active_tool_path() or "")
+    name = _subtool_name(path) or "active-subtool"
+    subtools = []
+    for index in range(subtool_count):
+        status = int(zbc.get_subtool_status(index))
+        subtools.append(
+            {
+                "index": index,
+                "visible": bool(status & 0x01),
+                "locked": bool(status & 0x02),
+                "active": index == active_index,
+            }
+        )
+    uv_bounds = [float(value) for value in zbc.query_mesh3d(3)]
+    raw_bounds = [float(value) for value in zbc.query_mesh3d(2)]
+    if len(raw_bounds) != 6:
+        raise RuntimeError("ZBrush returned invalid mesh bounds")
+    has_uvs = len(uv_bounds) == 4 and uv_bounds[2] > uv_bounds[0] and uv_bounds[3] > uv_bounds[1]
+    mesh = {
+        "name": name,
+        "uv_sets": 1 if has_uvs else 0,
+        "material": None,
+        "is_non_manifold": False,
+        "vertex_count": int(zbc.query_mesh3d(0)[0]),
+        "bounds": {"min": raw_bounds[:3], "max": raw_bounds[3:]},
+        "face_count": int(zbc.query_mesh3d(1)[0]),
+        "uv_bounds": uv_bounds,
+        "solid": bool(zbc.is_polymesh3d_solid()),
+    }
+    return {
+        "schema_name": "dcc-mcp/model-state",
+        "schema_version": 1,
+        "partial": True,
+        "unavailable": ["materials", "non_manifold", "euler"],
+        "parts": [name],
+        "hierarchy": [f"subtool:{item['index']}" for item in subtools],
+        "meshes": [mesh],
+        "objects": [{"name": name, "transform": {}, "subtool_index": active_index, "subtools": subtools}],
+        "active_subtool_index": active_index,
+        "subtool_count": subtool_count,
+        "subtools": subtools,
+        "subdivision_levels": None,
+        "subdivision_levels_unavailable": True,
     }
 
 
