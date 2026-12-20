@@ -251,11 +251,36 @@ def test_remesh_failure_restores_original_selection_without_modal_delete() -> No
         result = mod.remesh_active_subtool(target_face_count=50_000, duplicate=True)
 
     assert result["success"] is False
-    assert result["rollback_status"] == "selection_restored"
-    assert result["original_preserved"] is True
-    assert result["duplicate_retained"] is True
+    assert result["context"]["rollback_status"] == "selection_restored"
+    assert result["context"]["original_preserved"] is True
+    assert result["context"]["duplicate_retained"] is True
     mock_zbc.select_subtool.assert_called_once_with(2)
     assert call("Tool:SubTool:Delete") not in mock_zbc.press.call_args_list
+
+
+def test_remesh_sidecar_preserves_domain_failure_context() -> None:
+    mod = _load_script("zbrush-subtool", "remesh_active_subtool.py")
+    bridge = MagicMock()
+    bridge.call.return_value = {
+        "success": False,
+        "error": "ZREMESHER_FAILED",
+        "message": "ZRemesher failed",
+        "rollback_status": "selection_restored",
+        "original_preserved": True,
+        "duplicate_retained": True,
+    }
+    with (
+        patch("dcc_mcp_zbrush._version_probe.is_zbrush_available", return_value=False),
+        patch("dcc_mcp_zbrush.api.get_bridge", return_value=bridge),
+    ):
+        result = mod.remesh_active_subtool(target_face_count=50_000, duplicate=True)
+
+    assert result["success"] is False
+    assert result["error"] == "ZREMESHER_FAILED"
+    assert result["context"]["rollback_status"] == "selection_restored"
+    assert result["context"]["original_preserved"] is True
+    assert result["context"]["duplicate_retained"] is True
+    bridge.call.assert_called_once()
 
 
 def test_bake_active_subtool_map_reports_missing_uvs(tmp_path) -> None:

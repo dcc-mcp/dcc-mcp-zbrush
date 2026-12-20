@@ -11,6 +11,8 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import MagicMock, call
 
+from tests.test_skills import _load_script
+
 
 def _load_bridge_plugin() -> ModuleType:
     path = Path(__file__).parent.parent / "bridge" / "plugin" / "mcp_socket_bridge.py"
@@ -322,6 +324,31 @@ def test_bridge_dispatches_model_state_with_raw_status_and_contract_fields() -> 
     from dcc_mcp_core.verification import validate_state_export
 
     validate_state_export(state, "dcc-mcp/model-state")
+
+
+def test_embedded_and_sidecar_model_state_exports_are_equivalent() -> None:
+    embedded = _load_script("zbrush-model-state", "export_model_state.py")
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    mock_zbc.get_active_subtool_index.return_value = 0
+    mock_zbc.get_subtool_count.return_value = 1
+    mock_zbc.get_subtool_status.return_value = 3
+    mock_zbc.get_active_tool_path.return_value = "/ZBrush/equivalent.ZTL"
+    mock_zbc.query_mesh3d.side_effect = lambda property_id: {
+        0: [100.0],
+        1: [200.0],
+        2: [-1.0, -2.0, -3.0, 1.0, 2.0, 3.0],
+        3: [0.0, 0.0, 1.0, 1.0],
+    }[property_id]
+    mock_zbc.is_polymesh3d_solid.return_value = True
+    mock_zbc.exists.return_value = True
+    mock_zbc.get.return_value = 4
+
+    embedded_state = embedded._collect(mock_zbc)
+    bridge._import_zbc = lambda: mock_zbc
+    sidecar_state = bridge._export_model_state()
+
+    assert sidecar_state == embedded_state
 
 
 def test_bridge_dispatches_remesh_active_subtool_quietly() -> None:

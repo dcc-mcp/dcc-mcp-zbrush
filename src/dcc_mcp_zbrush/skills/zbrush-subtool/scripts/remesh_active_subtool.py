@@ -8,7 +8,7 @@ from typing import Any, Optional
 from dcc_mcp_core.skill import skill_entry
 
 from dcc_mcp_zbrush._skill_host import quiet_ui_actions, subtool_name_from_path
-from dcc_mcp_zbrush.api import with_zbrush, zb_success
+from dcc_mcp_zbrush.api import with_zbrush, zb_error, zb_success
 
 _TARGET_CONTROL = "Tool:Geometry:ZRemesher:Target Polygons Count"
 _REMESH_CONTROL = "Tool:Geometry:ZRemesher"
@@ -101,11 +101,18 @@ def remesh_active_subtool(
     payload = run_in_zbrush(
         lambda zbc: _remesh(zbc, target_face_count, duplicate),
         "remesh_active_subtool",
+        allow_domain_failure=True,
         target_face_count=target_face_count,
         duplicate=duplicate,
     )
     if payload.get("success") is False:
-        return payload
+        context = {key: value for key, value in payload.items() if key not in {"success", "message", "error"}}
+        return zb_error(
+            payload.get("message", "ZRemesher failed"),
+            payload.get("error", "ZREMESHER_FAILED"),
+            prompt="The original SubTool was preserved; inspect rollback_status before retrying.",
+            **context,
+        )
     return zb_success(
         f"ZRemesher reduced the active copy from {payload['face_count_before']} to "
         f"{payload['face_count_after']} face(s)",
