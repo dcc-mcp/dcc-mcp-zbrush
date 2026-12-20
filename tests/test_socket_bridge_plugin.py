@@ -349,6 +349,28 @@ def test_bridge_dispatches_remesh_active_subtool_quietly() -> None:
     assert mock_zbc.show_actions.call_args_list == [call(0), call(1)]
 
 
+def test_bridge_remesh_failure_restores_selection_without_modal_delete() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    mock_zbc.exists.return_value = True
+    mock_zbc.get_active_subtool_index.return_value = 2
+    mock_zbc.get_subtool_count.return_value = 3
+    mock_zbc.query_mesh3d.return_value = [48_672.0]
+    mock_zbc.press.side_effect = lambda path: (
+        (_ for _ in ()).throw(RuntimeError("ZRemesher failed")) if path == "Tool:Geometry:ZRemesher" else None
+    )
+    bridge._import_zbc = lambda: mock_zbc
+
+    response = bridge._handle_zbrush_request(
+        "remesh_active_subtool", {"target_face_count": 50_000, "duplicate": True}, 45
+    )
+
+    assert response["result"]["error"] == "ZREMESHER_FAILED"
+    assert response["result"]["rollback_status"] == "selection_restored"
+    mock_zbc.select_subtool.assert_called_once_with(2)
+    assert call("Tool:SubTool:Delete") not in mock_zbc.press.call_args_list
+
+
 def test_bridge_inspects_active_mesh_counts_uvs_and_bounds() -> None:
     bridge = _load_bridge_plugin()
     mock_zbc = MagicMock()

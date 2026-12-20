@@ -20,8 +20,9 @@ it does not claim that ZBrush was launched.
    `lock_state` is explicitly `unavailable`, and that invalid or non-PolyMesh
    bounds are reported as unavailable instead of producing non-finite values.
 5. Run bounded refine and duplicate-remesh operations. Confirm the returned
-   before/after counts and that a forced ZRemesher failure reports its rollback
-   result without leaving the duplicate selected.
+   before/after counts and that a forced ZRemesher failure reports
+   `selection_restored`, preserves the original index, and retains the
+   duplicate for manual recovery without opening a modal delete prompt.
 
 The host run is an acceptance gate separate from CI. Do not upload the source
 model; keep the JSON and screenshots in the task's private evidence store.

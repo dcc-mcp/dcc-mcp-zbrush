@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from typing import Any, Optional
 
 from dcc_mcp_core.skill import skill_entry
 
@@ -14,6 +15,20 @@ _REMESH_CONTROL = "Tool:Geometry:ZRemesher"
 _DUPLICATE_CONTROL = "Tool:SubTool:Duplicate"
 
 
+def _safe_index(zbc: Any) -> Optional[int]:
+    try:
+        return int(zbc.get_active_subtool_index())
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _safe_count(zbc: Any) -> Optional[int]:
+    try:
+        return int(zbc.get_subtool_count())
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
 def _remesh(zbc, target_face_count: int, duplicate: bool) -> dict:
     required = [_TARGET_CONTROL, _REMESH_CONTROL]
     if duplicate:
@@ -22,6 +37,8 @@ def _remesh(zbc, target_face_count: int, duplicate: bool) -> dict:
     if missing:
         raise RuntimeError(f"Missing required ZBrush controls: {', '.join(missing)}")
 
+    original_index = _safe_index(zbc)
+    subtool_count_before = _safe_count(zbc)
     face_count_before = int(zbc.query_mesh3d(1)[0])
     started = time.perf_counter()
     duplicated = False
@@ -34,13 +51,25 @@ def _remesh(zbc, target_face_count: int, duplicate: bool) -> dict:
             zbc.press(_REMESH_CONTROL)
     except Exception as exc:
         rollback = "not_attempted"
-        if duplicated:
+        if duplicated and original_index is not None:
             try:
-                zbc.press("Tool:SubTool:Delete")
-                rollback = "duplicate_deleted"
+                zbc.select_subtool(original_index)
+                rollback = "selection_restored"
             except Exception:
-                rollback = "failed"
-        raise RuntimeError(f"ZRemesher failed; rollback={rollback}: {exc}") from exc
+                rollback = "restore_failed"
+        return {
+            "success": False,
+            "error": "ZREMESHER_FAILED",
+            "message": str(exc),
+            "rollback_status": rollback,
+            "original_preserved": rollback == "selection_restored",
+            "duplicate_retained": duplicated,
+            "original_subtool_index": original_index,
+            "active_subtool_index_after": _safe_index(zbc),
+            "subtool_count_before": subtool_count_before,
+            "subtool_count_after": _safe_count(zbc),
+            "face_count_before": face_count_before,
+        }
     elapsed_seconds = time.perf_counter() - started
 
     path = str(zbc.get_active_tool_path() or "")
@@ -75,6 +104,8 @@ def remesh_active_subtool(
         target_face_count=target_face_count,
         duplicate=duplicate,
     )
+    if payload.get("success") is False:
+        return payload
     return zb_success(
         f"ZRemesher reduced the active copy from {payload['face_count_before']} to "
         f"{payload['face_count_after']} face(s)",

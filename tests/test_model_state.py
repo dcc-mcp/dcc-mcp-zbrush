@@ -21,6 +21,8 @@ def test_export_model_state_maps_mesh_and_explicit_unknown_checks() -> None:
         3: [0.0, 0.0, 1.0, 1.0],
     }[prop]
     zbc.is_polymesh3d_solid.return_value = True
+    zbc.exists.return_value = True
+    zbc.get.return_value = 4
 
     with patch(
         "dcc_mcp_zbrush._skill_host.run_in_zbrush",
@@ -39,6 +41,8 @@ def test_export_model_state_maps_mesh_and_explicit_unknown_checks() -> None:
     assert state["subtools"][1]["raw_status"] == 3
     assert state["subtools"][1]["folder_visible"] is True
     assert state["subtools"][1]["lock_state"] == "unavailable"
+    assert state["subdivision_levels"] == 4
+    assert state["subdivision_levels_unavailable"] is False
 
 
 def test_export_model_state_requires_six_bound_values() -> None:

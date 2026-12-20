@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from dcc_mcp_core.skill import skill_entry
 
 from dcc_mcp_zbrush._skill_host import subtool_name_from_path
@@ -14,9 +16,18 @@ def _refine(
     polish: float,
     inflate: float,
 ) -> dict:
-    if not 0 <= subdivision_levels <= 3:
+    if (
+        isinstance(subdivision_levels, bool)
+        or not isinstance(subdivision_levels, int)
+        or not 0 <= subdivision_levels <= 3
+    ):
         raise ValueError("subdivision_levels must be between 0 and 3")
-    if not -100 <= polish <= 100 or not -100 <= inflate <= 100:
+    if (
+        not math.isfinite(float(polish))
+        or not math.isfinite(float(inflate))
+        or not -100 <= polish <= 100
+        or not -100 <= inflate <= 100
+    ):
         raise ValueError("polish and inflate must be between -100 and 100")
     before = _mesh_count(zbc)
     for _ in range(subdivision_levels):
@@ -44,7 +55,7 @@ def _mesh_count(zbc, property_id: int = 1):
             return None
         value = float(values[0])
         return int(value) if value >= 0 else None
-    except (TypeError, ValueError, IndexError):
+    except (TypeError, ValueError, IndexError, OverflowError):
         return None
 
 
@@ -56,6 +67,19 @@ def refine_active_subtool(
     inflate: float = 0,
     **kwargs,
 ) -> dict:
+    if (
+        isinstance(subdivision_levels, bool)
+        or not isinstance(subdivision_levels, int)
+        or not 0 <= subdivision_levels <= 3
+    ):
+        raise ValueError("subdivision_levels must be an integer between 0 and 3")
+    if (
+        not math.isfinite(float(polish))
+        or not math.isfinite(float(inflate))
+        or not -100 <= polish <= 100
+        or not -100 <= inflate <= 100
+    ):
+        raise ValueError("polish and inflate must be finite values between -100 and 100")
     from dcc_mcp_zbrush._skill_host import run_in_zbrush  # noqa: PLC0415
 
     payload = run_in_zbrush(

@@ -478,13 +478,22 @@ def _refine_active_subtool(
     polish: float,
     inflate: float,
 ) -> Dict[str, Any]:
-    if not 0 <= subdivision_levels <= 3:
+    if (
+        isinstance(subdivision_levels, bool)
+        or not isinstance(subdivision_levels, int)
+        or not 0 <= subdivision_levels <= 3
+    ):
         return {
             "success": False,
             "error": "INVALID_SUBDIVISION_LEVELS",
             "message": "subdivision_levels must be between 0 and 3",
         }
-    if not -100 <= polish <= 100 or not -100 <= inflate <= 100:
+    if (
+        not math.isfinite(polish)
+        or not math.isfinite(inflate)
+        or not -100 <= polish <= 100
+        or not -100 <= inflate <= 100
+    ):
         return {
             "success": False,
             "error": "INVALID_DEFORMATION_AMOUNT",
@@ -527,6 +536,8 @@ def _remesh_active_subtool(target_face_count: int, duplicate: bool) -> Dict[str,
         required.append(duplicate_control)
     _require_controls(zbc, *required)
 
+    original_index = _safe_subtool_index(zbc)
+    subtool_count_before = _safe_subtool_count(zbc)
     face_count_before = int(zbc.query_mesh3d(1)[0])
     started = time.perf_counter()
     duplicated = False
@@ -539,13 +550,25 @@ def _remesh_active_subtool(target_face_count: int, duplicate: bool) -> Dict[str,
             zbc.press(remesh_control)
     except Exception as exc:
         rollback = "not_attempted"
-        if duplicated:
+        if duplicated and original_index is not None:
             try:
-                zbc.press("Tool:SubTool:Delete")
-                rollback = "duplicate_deleted"
+                zbc.select_subtool(original_index)
+                rollback = "selection_restored"
             except Exception:
-                rollback = "failed"
-        raise RuntimeError(f"ZRemesher failed; rollback={rollback}: {exc}") from exc
+                rollback = "restore_failed"
+        return {
+            "success": False,
+            "error": "ZREMESHER_FAILED",
+            "message": str(exc),
+            "rollback_status": rollback,
+            "original_preserved": rollback == "selection_restored",
+            "duplicate_retained": duplicated,
+            "original_subtool_index": original_index,
+            "active_subtool_index_after": _safe_subtool_index(zbc),
+            "subtool_count_before": subtool_count_before,
+            "subtool_count_after": _safe_subtool_count(zbc),
+            "face_count_before": face_count_before,
+        }
     path = str(zbc.get_active_tool_path() or "")
     return {
         "active_tool_path": path,
@@ -582,9 +605,32 @@ def _safe_mesh_count(zbc: Any, property_id: int) -> Optional[int]:
         if not values:
             return None
         value = float(values[0])
-        return int(value) if math.isfinite(value) and value >= 0 else None
-    except (TypeError, ValueError, IndexError):
+        if not math.isfinite(value) or value < 0:
+            raise RuntimeError(f"ZBrush returned invalid mesh count for property {property_id}")
+        return int(value)
+    except (TypeError, ValueError, IndexError, OverflowError):
         return None
+
+
+def _safe_subtool_index(zbc: Any) -> Optional[int]:
+    try:
+        return int(zbc.get_active_subtool_index())
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _safe_subtool_count(zbc: Any) -> Optional[int]:
+    try:
+        return int(zbc.get_subtool_count())
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _query_float_values(zbc: Any, property_id: int) -> list[float]:
+    try:
+        return [float(value) for value in zbc.query_mesh3d(property_id)]
+    except (TypeError, ValueError, OverflowError):
+        return []
 
 
 def _safe_subdivision_level(zbc: Any) -> Optional[int]:
@@ -618,8 +664,8 @@ def _export_model_state() -> Dict[str, Any]:
                 "active": index == active_index,
             }
         )
-    uv_bounds = [float(value) for value in zbc.query_mesh3d(3)]
-    raw_bounds = [float(value) for value in zbc.query_mesh3d(2)]
+    uv_bounds = _query_float_values(zbc, 3)
+    raw_bounds = _query_float_values(zbc, 2)
     if raw_bounds and (len(raw_bounds) != 6 or not all(math.isfinite(value) for value in raw_bounds)):
         raise RuntimeError("ZBrush returned invalid mesh bounds")
     has_uvs = (
