@@ -13,7 +13,7 @@ The DCC-MCP ecosystem (`dcc-mcp-core`) provides a standardized way for AI agents
 
 **ZBrush** (Maxon) is the industry-standard sculpting tool used by character artists, game studios, and VFX pipelines. **ZBrush 2026.1+** ships with a first-class **embedded Python SDK** (`zbrush.commands`) that exposes scene interrogation, subtool management, mesh export, and ZBrush UI automation.
 
-This PRD covers the design and requirements for `dcc-mcp-zbrush`, an MCP adapter that connects AI agents to ZBrush via the embedded Python SDK as the **primary path**, with a **sidecar TCP socket bridge as fallback** for environments where the MCP server cannot run inside ZBrush.
+This PRD covers the design and requirements for `dcc-mcp-zbrush`, an MCP adapter that connects AI agents to ZBrush. The **recommended production and CI path** runs the MCP server in an external **sidecar** process communicating with a Python TCP socket bridge inside ZBrush, because the `dcc-mcp-core` PyO3 extension (`_core.pyd`) is not supported inside ZBrush's embedded Python VM. An **embedded** mode is also available as an **advanced** path for pure-Python experiments without loading `dcc-mcp-core` inside ZBrush.
 
 ---
 
@@ -37,14 +37,17 @@ This PRD covers the design and requirements for `dcc-mcp-zbrush`, an MCP adapter
 
 The adapter supports two mutually exclusive modes, resolved automatically or via `DCC_MCP_ZBRUSH_MODE`:
 
-| Mode | Description | Detection |
-|------|-------------|-----------|
-| `embedded` | **Primary.** MCP server runs inside ZBrush's Python VM. Skills call `zbrush.commands` directly. | `import zbrush.commands` succeeds |
-| `sidecar` | **Fallback.** MCP server runs as a standalone process; tool calls forwarded via TCP JSON-RPC to a ZBrush plugin socket. | `import zbrush.commands` fails |
+| Mode | Recommended Use | `dcc-mcp-core` Support | Separate Process | Description | Detection |
+|------|-----------------|------------------------|------------------|-------------|-----------|
+| `sidecar` | **Recommended** (production GUI and CI clients) | Full (runs in external sidecar process) | Yes | MCP server runs as a standalone process; tool calls are forwarded via TCP JSON-RPC to a Python socket bridge inside ZBrush. | `import zbrush.commands` fails |
+| `embedded` | **Advanced** (pure-Python experiments only) | Unsupported (`_core.pyd` PyO3 extension cannot be loaded in ZBrush's embedded VM) | No | In-process path inside ZBrush's Python VM. Skills call `zbrush.commands` directly. | `import zbrush.commands` succeeds |
 
-Auto-detection logic (`_env.resolve_mode`): try `embedded` first; if `zbrush.commands` is not available, fall back to `sidecar`.
+- **Production recommendation:** Use `sidecar` with the socket plugin for production GUI and CI deployments, since any deployment requiring `dcc-mcp-core` must run outside ZBrush's embedded VM.
+- **Auto-detection order (`_env.resolve_mode`):** When `DCC_MCP_ZBRUSH_MODE` is unset, the runtime probes `embedded` first (`import zbrush.commands`) and selects `sidecar` otherwise. This probe order reflects whether code is already running inside ZBrush's Python VM, not a production deployment preference.
 
-### 3.2 Component Diagram — Embedded Mode (Primary)
+### 3.2 Component Diagram — Embedded Mode (Advanced)
+
+> **Note:** Importing `dcc-mcp-core`'s PyO3 extension (`_core.pyd`) into ZBrush 2026's embedded Python VM is not a supported runtime path. The diagram below reflects the original in-process design intent; use `embedded` only for pure-Python experiments, and use `sidecar` mode (Section 3.3) whenever `dcc-mcp-core` is required.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -71,7 +74,7 @@ Auto-detection logic (`_env.resolve_mode`): try `embedded` first; if `zbrush.com
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### 3.3 Component Diagram — Sidecar Mode (Fallback)
+### 3.3 Component Diagram — Sidecar Mode (Recommended)
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -104,8 +107,8 @@ Auto-detection logic (`_env.resolve_mode`): try `embedded` first; if `zbrush.com
 from dcc_mcp_core import DccCapabilities
 
 caps = DccCapabilities(
-    has_embedded_python=True,  # ZBrush 2026.1+ primary
-    bridge_kind="socket",  # sidecar fallback (TCP JSON-RPC)
+    has_embedded_python=True,  # ZBrush 2026.1+ exposes Python SDK (advanced in-process mode)
+    bridge_kind="socket",  # recommended sidecar transport (TCP JSON-RPC)
     bridge_endpoint="127.0.0.1:9876",
     scene_info=True,
     file_operations=True,
