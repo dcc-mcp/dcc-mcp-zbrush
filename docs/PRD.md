@@ -13,7 +13,7 @@ The DCC-MCP ecosystem (`dcc-mcp-core`) provides a standardized way for AI agents
 
 **ZBrush** (Maxon) is the industry-standard sculpting tool used by character artists, game studios, and VFX pipelines. **ZBrush 2026.1+** ships with a first-class **embedded Python SDK** (`zbrush.commands`) that exposes scene interrogation, subtool management, mesh export, and ZBrush UI automation.
 
-This PRD covers the design and requirements for `dcc-mcp-zbrush`, an MCP adapter that connects AI agents to ZBrush. The **recommended production and CI path** runs the MCP server in an external **sidecar** process communicating with a Python TCP socket bridge inside ZBrush, because the `dcc-mcp-core` PyO3 extension (`_core.pyd`) is not supported inside ZBrush's embedded Python VM. An **embedded** mode is also available as an **advanced** path for pure-Python experiments without loading `dcc-mcp-core` inside ZBrush.
+This PRD covers the design and requirements for `dcc-mcp-zbrush`, an MCP adapter that connects AI agents to ZBrush. The **recommended production and CI path** runs the MCP server in an external **sidecar** process communicating with a Python TCP socket bridge inside ZBrush, because the `dcc-mcp-core` PyO3 extension (`_core.pyd`) is not supported inside ZBrush's embedded Python VM. Because importing `dcc-mcp-zbrush` unconditionally imports `dcc-mcp-core`, the adapter's **embedded** mode cannot run without `dcc-mcp-core`; it is retained as a historical design, unit-test, and advanced experimental path. For pure-Python experiments without `dcc-mcp-core`, call ZBrush's native `zbrush.commands` SDK directly instead of importing `dcc-mcp-zbrush`.
 
 ---
 
@@ -40,14 +40,15 @@ The adapter supports two mutually exclusive modes, resolved automatically or via
 | Mode | Recommended Use | `dcc-mcp-core` Support | Separate Process | Description | Detection |
 |------|-----------------|------------------------|------------------|-------------|-----------|
 | `sidecar` | **Recommended** (production GUI and CI clients) | Full (runs in external sidecar process) | Yes | MCP server runs as a standalone process; tool calls are forwarded via TCP JSON-RPC to a Python socket bridge inside ZBrush. | `import zbrush.commands` fails |
-| `embedded` | **Advanced** (pure-Python experiments only) | Unsupported (`_core.pyd` PyO3 extension cannot be loaded in ZBrush's embedded VM) | No | In-process path inside ZBrush's Python VM. Skills call `zbrush.commands` directly. | `import zbrush.commands` succeeds |
+| `embedded` | **Advanced** (historical design, unit tests, and experiments — not core-free) | Required on import, unsupported in ZBrush VM (`dcc-mcp-zbrush` unconditionally imports `dcc-mcp-core`, whose `_core.pyd` PyO3 extension cannot be loaded in ZBrush's embedded VM) | No | In-process adapter path. Skills call `zbrush.commands` directly, but importing the adapter still loads `dcc-mcp-core`. | `import zbrush.commands` succeeds |
 
-- **Production recommendation:** Use `sidecar` with the socket plugin for production GUI and CI deployments, since any deployment requiring `dcc-mcp-core` must run outside ZBrush's embedded VM.
+- **Production recommendation:** Use `sidecar` with the socket plugin for production GUI and CI deployments, since importing `dcc-mcp-zbrush` unconditionally requires `dcc-mcp-core` and must run outside ZBrush's embedded VM.
+- **Direct SDK experiments (no `dcc-mcp-core`):** Pure-Python experiments that must avoid loading `dcc-mcp-core` inside ZBrush should call ZBrush's native `zbrush.commands` SDK directly rather than importing `dcc-mcp-zbrush` or calling `start_server(mode="embedded")`.
 - **Auto-detection order (`_env.resolve_mode`):** When `DCC_MCP_ZBRUSH_MODE` is unset, the runtime probes `embedded` first (`import zbrush.commands`) and selects `sidecar` otherwise. This probe order reflects whether code is already running inside ZBrush's Python VM, not a production deployment preference.
 
 ### 3.2 Component Diagram — Embedded Mode (Advanced)
 
-> **Note:** Importing `dcc-mcp-core`'s PyO3 extension (`_core.pyd`) into ZBrush 2026's embedded Python VM is not a supported runtime path. The diagram below reflects the original in-process design intent; use `embedded` only for pure-Python experiments, and use `sidecar` mode (Section 3.3) whenever `dcc-mcp-core` is required.
+> **Note:** Importing `dcc-mcp-core`'s PyO3 extension (`_core.pyd`) into ZBrush 2026's embedded Python VM is not a supported runtime path. Because `dcc_mcp_zbrush.__init__` unconditionally imports `_skill_loader` and `server` (which import `dcc-mcp-core`), and `api` helpers also import `dcc_mcp_core.skill`, the adapter's `embedded` mode cannot run without `dcc-mcp-core`. The diagram below reflects the historical in-process design intent (retained for unit tests and advanced experiments). For pure-Python experiments without `dcc-mcp-core`, call `zbrush.commands` directly without importing `dcc-mcp-zbrush`. Use `sidecar` mode (Section 3.3) for production GUI and CI deployments.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
