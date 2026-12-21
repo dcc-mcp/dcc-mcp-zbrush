@@ -240,6 +240,7 @@ AI Agent → Gateway :9765 → OS-assigned MCP instance → ZBrushMcpServer
 | `zbrush-scripting` | `execute_python`, `get_session_info` |
 | `zbrush-scene` | `get_scene_info`, `list_subtools` |
 | `zbrush-subtool` | `select_subtool`, `get_subtool_status`, `inspect_active_mesh`, `remesh_active_subtool`, `refine_active_subtool`, `bake_active_subtool_map` |
+| `zbrush-model-state` | `export_model_state` |
 | `zbrush-brush` | `create_wrinkle_brush`, `load_wrinkle_brush` |
 | `zbrush-viewport` | `capture_turntable` |
 | `zbrush-interchange` | `export_active_subtool_obj` |

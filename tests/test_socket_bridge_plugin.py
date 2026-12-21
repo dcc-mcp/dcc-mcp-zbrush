@@ -11,6 +11,10 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import MagicMock, call
 
+import pytest
+
+from tests.test_skills import _load_script
+
 
 def _load_bridge_plugin() -> ModuleType:
     path = Path(__file__).parent.parent / "bridge" / "plugin" / "mcp_socket_bridge.py"
@@ -288,6 +292,118 @@ def test_bridge_dispatches_refine_active_subtool_on_host_thread() -> None:
     ]
 
 
+def test_bridge_dispatches_model_state_with_raw_status_and_contract_fields() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    mock_zbc.get_active_subtool_index.return_value = 0
+    mock_zbc.get_subtool_count.return_value = 1
+    mock_zbc.get_subtool_status.return_value = 3
+    mock_zbc.get_active_tool_path.return_value = r"F:\models\signal_forge"
+    mock_zbc.query_mesh3d.side_effect = lambda property_id: {
+        0: [12.0],
+        1: [24.0],
+        2: [-1.0, -2.0, -3.0, 1.0, 2.0, 3.0],
+        3: [0.0, 0.0, 1.0, 1.0],
+    }[property_id]
+    mock_zbc.is_polymesh3d_solid.return_value = True
+    mock_zbc.exists.return_value = False
+    bridge._import_zbc = lambda: mock_zbc
+
+    response = bridge._handle_zbrush_request("export_model_state", {}, 44)
+    state = response["result"]
+
+    assert state["schema_name"] == "dcc-mcp/model-state"
+    assert state["schema_version"] == 1
+    assert state["subtools"][0] == {
+        "index": 0,
+        "visible": True,
+        "raw_status": 3,
+        "folder_visible": True,
+        "lock_state": "unavailable",
+        "active": True,
+    }
+
+    assert state["unavailable"] == ["materials", "non_manifold", "euler", "hierarchy"]
+    assert state["hierarchy"] == []
+    assert state["active_subtool_name_unavailable"] is True
+    assert state["active_tool_filename"] == "signal_forge"
+    assert state["meshes"][0]["name"] == "unavailable:active-subtool-name"
+    assert state["parts"] == ["unavailable:active-subtool-name"]
+    assert state["objects"][0]["name"] == "unavailable:active-subtool-name"
+
+    from dcc_mcp_core.verification import validate_state_export
+
+    validate_state_export(state, "dcc-mcp/model-state")
+
+
+def test_bridge_refine_rejects_coercible_invalid_subdivision_levels() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    bridge._import_zbc = lambda: mock_zbc
+
+    for value in (True, 1.5):
+        response = bridge._handle_zbrush_request("refine_active_subtool", {"subdivision_levels": value}, 46)
+        assert response["result"]["success"] is False
+        assert response["result"]["error"] == "INVALID_SUBDIVISION_LEVELS"
+    mock_zbc.press.assert_not_called()
+
+
+def test_bridge_export_propagates_failed_measurement_instead_of_zero() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    mock_zbc.get_active_subtool_index.return_value = 0
+    mock_zbc.get_subtool_count.return_value = 1
+    mock_zbc.get_subtool_status.return_value = 1
+    mock_zbc.get_active_tool_path.return_value = "/ZBrush/hero.ZTL"
+    mock_zbc.query_mesh3d.side_effect = lambda property_id: (
+        (_ for _ in ()).throw(RuntimeError("host busy"))
+        if property_id == 0
+        else {1: [24.0], 2: [-1.0, -2.0, -3.0, 1.0, 2.0, 3.0], 3: []}[property_id]
+    )
+    bridge._import_zbc = lambda: mock_zbc
+
+    with pytest.raises(RuntimeError, match="host busy"):
+        bridge._export_model_state()
+
+
+def test_bridge_refine_isolates_post_edit_measurement_failure() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    counts = iter([[100.0], [float("nan")]])
+    mock_zbc.query_mesh3d.side_effect = lambda property_id: next(counts)
+    bridge._import_zbc = lambda: mock_zbc
+
+    result = bridge._handle_zbrush_request("refine_active_subtool", {"subdivision_levels": 1}, 45)["result"]
+
+    assert result["face_count_after"] is None
+    assert "measurement_error" in result
+
+
+def test_embedded_and_sidecar_model_state_exports_are_equivalent() -> None:
+    embedded = _load_script("zbrush-model-state", "export_model_state.py")
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    mock_zbc.get_active_subtool_index.return_value = 0
+    mock_zbc.get_subtool_count.return_value = 1
+    mock_zbc.get_subtool_status.return_value = 3
+    mock_zbc.get_active_tool_path.return_value = "/ZBrush/equivalent.ZTL"
+    mock_zbc.query_mesh3d.side_effect = lambda property_id: {
+        0: [100.0],
+        1: [200.0],
+        2: [-1.0, -2.0, -3.0, 1.0, 2.0, 3.0],
+        3: [0.0, 0.0, 1.0, 1.0],
+    }[property_id]
+    mock_zbc.is_polymesh3d_solid.return_value = True
+    mock_zbc.exists.return_value = True
+    mock_zbc.get.return_value = 4
+
+    embedded_state = embedded._collect(mock_zbc)
+    bridge._import_zbc = lambda: mock_zbc
+    sidecar_state = bridge._export_model_state()
+
+    assert sidecar_state == embedded_state
+
+
 def test_bridge_dispatches_remesh_active_subtool_quietly() -> None:
     bridge = _load_bridge_plugin()
     mock_zbc = MagicMock()
@@ -311,6 +427,28 @@ def test_bridge_dispatches_remesh_active_subtool_quietly() -> None:
     ]
     mock_zbc.set.assert_called_once_with("Tool:Geometry:ZRemesher:Target Polygons Count", 50.0)
     assert mock_zbc.show_actions.call_args_list == [call(0), call(1)]
+
+
+def test_bridge_remesh_failure_restores_selection_without_modal_delete() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    mock_zbc.exists.return_value = True
+    mock_zbc.get_active_subtool_index.return_value = 2
+    mock_zbc.get_subtool_count.return_value = 3
+    mock_zbc.query_mesh3d.return_value = [48_672.0]
+    mock_zbc.press.side_effect = lambda path: (
+        (_ for _ in ()).throw(RuntimeError("ZRemesher failed")) if path == "Tool:Geometry:ZRemesher" else None
+    )
+    bridge._import_zbc = lambda: mock_zbc
+
+    response = bridge._handle_zbrush_request(
+        "remesh_active_subtool", {"target_face_count": 50_000, "duplicate": True}, 45
+    )
+
+    assert response["result"]["error"] == "ZREMESHER_FAILED"
+    assert response["result"]["rollback_status"] == "selection_restored"
+    mock_zbc.select_subtool.assert_called_once_with(2)
+    assert call("Tool:SubTool:Delete") not in mock_zbc.press.call_args_list
 
 
 def test_bridge_inspects_active_mesh_counts_uvs_and_bounds() -> None:

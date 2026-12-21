@@ -21,6 +21,7 @@ _SKILL_DIRS = (
     "zbrush-interchange",
     "zbrush-import-to-scene",
     "zbrush-dialog",
+    "zbrush-model-state",
 )
 # Sidecar-only skills never call zbrush.commands and must run while a note
 # blocks the ZBrush main thread; routing them there would queue them behind
@@ -163,6 +164,45 @@ def test_refine_active_subtool_uses_typed_zbrush_operations() -> None:
         call("Tool:Deformation:Polish", 12.0),
         call("Tool:Deformation:Inflate", 1.5),
     ]
+    assert result["context"]["face_count_before"] is not None
+    assert result["context"]["face_count_after"] is not None
+    assert "measurement_error" not in result["context"]
+
+
+def test_refine_preserves_success_when_post_edit_measurement_fails() -> None:
+    mod = _load_script("zbrush-subtool", "refine_active_subtool.py")
+    mock_zbc = MagicMock()
+    mock_zbc.get_active_tool_path.return_value = "/ZBrush/signal_forge.ZTL"
+    counts = iter([[100.0], None, [-5.0]])
+
+    def query_mesh3d(property_id: int):
+        value = next(counts)
+        if value is None:
+            raise RuntimeError("host busy")
+        return value
+
+    mock_zbc.query_mesh3d.side_effect = query_mesh3d
+    with patch(
+        "dcc_mcp_zbrush._skill_host.run_in_zbrush",
+        lambda embedded, *_a, **_k: embedded(mock_zbc),
+    ):
+        result = mod.refine_active_subtool(subdivision_levels=1)
+
+    assert result["success"] is True
+    assert result["context"]["face_count_after"] is None
+    assert "measurement_error" in result["context"]
+
+
+def test_refine_active_subtool_rejects_bool_and_nonfinite_values_before_host_call() -> None:
+    mod = _load_script("zbrush-subtool", "refine_active_subtool.py")
+    with patch("dcc_mcp_zbrush._skill_host.run_in_zbrush") as run_in_zbrush:
+        result = mod.refine_active_subtool(subdivision_levels=True)
+        assert result["success"] is False
+        assert "subdivision_levels" in result["message"]
+        result = mod.refine_active_subtool(inflate=float("inf"))
+        assert result["success"] is False
+        assert "finite" in result["message"]
+    run_in_zbrush.assert_not_called()
 
 
 def test_inspect_active_mesh_returns_machine_comparable_metrics() -> None:
@@ -214,6 +254,79 @@ def test_remesh_active_subtool_duplicates_and_reports_face_counts() -> None:
     ]
     mock_zbc.set.assert_called_once_with("Tool:Geometry:ZRemesher:Target Polygons Count", 50.0)
     assert mock_zbc.show_actions.call_args_list == [call(0), call(1)]
+
+
+def test_remesh_failure_restores_original_selection_without_modal_delete() -> None:
+    mod = _load_script("zbrush-subtool", "remesh_active_subtool.py")
+    mock_zbc = MagicMock()
+    mock_zbc.exists.return_value = True
+    mock_zbc.get_active_subtool_index.return_value = 2
+    mock_zbc.get_subtool_count.return_value = 3
+    mock_zbc.query_mesh3d.return_value = [48_672.0]
+
+    def press(path: str) -> None:
+        if path == "Tool:Geometry:ZRemesher":
+            raise RuntimeError("ZRemesher failed")
+
+    mock_zbc.press.side_effect = press
+    with patch(
+        "dcc_mcp_zbrush._skill_host.run_in_zbrush",
+        lambda embedded, *_a, **_k: embedded(mock_zbc),
+    ):
+        result = mod.remesh_active_subtool(target_face_count=50_000, duplicate=True)
+
+    assert result["success"] is False
+    assert result["context"]["rollback_status"] == "selection_restored"
+    assert result["context"]["original_preserved"] is True
+    assert result["context"]["duplicate_retained"] is True
+    mock_zbc.select_subtool.assert_called_once_with(2)
+    assert call("Tool:SubTool:Delete") not in mock_zbc.press.call_args_list
+    assert "original SubTool was preserved" in result["prompt"]
+
+
+def test_remesh_failure_without_duplicate_does_not_claim_preservation() -> None:
+    mod = _load_script("zbrush-subtool", "remesh_active_subtool.py")
+    mock_zbc = MagicMock()
+    mock_zbc.exists.return_value = True
+    mock_zbc.query_mesh3d.return_value = [48_672.0]
+    mock_zbc.press.side_effect = lambda path: (_ for _ in ()).throw(RuntimeError("ZRemesher failed"))
+
+    with patch(
+        "dcc_mcp_zbrush._skill_host.run_in_zbrush",
+        lambda embedded, *_a, **_k: embedded(mock_zbc),
+    ):
+        result = mod.remesh_active_subtool(target_face_count=50_000, duplicate=False)
+
+    assert result["success"] is False
+    assert result["context"]["rollback_status"] == "not_attempted"
+    assert result["context"]["original_preserved"] is False
+    assert "original SubTool was preserved" not in result["prompt"]
+    assert "not confirmed" in result["prompt"]
+
+
+def test_remesh_sidecar_preserves_domain_failure_context() -> None:
+    mod = _load_script("zbrush-subtool", "remesh_active_subtool.py")
+    bridge = MagicMock()
+    bridge.call.return_value = {
+        "success": False,
+        "error": "ZREMESHER_FAILED",
+        "message": "ZRemesher failed",
+        "rollback_status": "selection_restored",
+        "original_preserved": True,
+        "duplicate_retained": True,
+    }
+    with (
+        patch("dcc_mcp_zbrush._version_probe.is_zbrush_available", return_value=False),
+        patch("dcc_mcp_zbrush.api.get_bridge", return_value=bridge),
+    ):
+        result = mod.remesh_active_subtool(target_face_count=50_000, duplicate=True)
+
+    assert result["success"] is False
+    assert result["error"] == "ZREMESHER_FAILED"
+    assert result["context"]["rollback_status"] == "selection_restored"
+    assert result["context"]["original_preserved"] is True
+    assert result["context"]["duplicate_retained"] is True
+    bridge.call.assert_called_once()
 
 
 def test_bake_active_subtool_map_reports_missing_uvs(tmp_path) -> None:

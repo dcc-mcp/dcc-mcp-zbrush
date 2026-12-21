@@ -112,9 +112,9 @@ def _handle_zbrush_request(method: Any, params: Dict[str, Any], req_id: Any) -> 
             result = _get_subtool_status(None if index is None else int(index))
         elif method == "refine_active_subtool":
             result = _refine_active_subtool(
-                int(params.get("subdivision_levels", 1)),
-                float(params.get("polish", 0)),
-                float(params.get("inflate", 0)),
+                params.get("subdivision_levels", 1),
+                params.get("polish", 0),
+                params.get("inflate", 0),
             )
         elif method == "remesh_active_subtool":
             result = _remesh_active_subtool(
@@ -123,6 +123,8 @@ def _handle_zbrush_request(method: Any, params: Dict[str, Any], req_id: Any) -> 
             )
         elif method == "inspect_active_mesh":
             result = _inspect_active_mesh()
+        elif method == "export_model_state":
+            result = _export_model_state()
         elif method == "bake_active_subtool_map":
             result = _bake_active_subtool_map(
                 str(params.get("map_type", "")),
@@ -476,7 +478,38 @@ def _refine_active_subtool(
     polish: float,
     inflate: float,
 ) -> Dict[str, Any]:
+    if (
+        isinstance(subdivision_levels, bool)
+        or not isinstance(subdivision_levels, int)
+        or not 0 <= subdivision_levels <= 3
+    ):
+        return {
+            "success": False,
+            "error": "INVALID_SUBDIVISION_LEVELS",
+            "message": "subdivision_levels must be between 0 and 3",
+        }
+    try:
+        polish = float(polish)
+        inflate = float(inflate)
+    except (TypeError, ValueError):
+        return {
+            "success": False,
+            "error": "INVALID_DEFORMATION_AMOUNT",
+            "message": "polish and inflate must be finite values between -100 and 100",
+        }
+    if (
+        not math.isfinite(polish)
+        or not math.isfinite(inflate)
+        or not -100 <= polish <= 100
+        or not -100 <= inflate <= 100
+    ):
+        return {
+            "success": False,
+            "error": "INVALID_DEFORMATION_AMOUNT",
+            "message": "polish and inflate must be between -100 and 100",
+        }
     zbc = _import_zbc()
+    before = _safe_mesh_count(zbc, 1)
     for _ in range(subdivision_levels):
         zbc.press("Tool:Geometry:Divide")
     if polish:
@@ -484,13 +517,19 @@ def _refine_active_subtool(
     if inflate:
         zbc.set("Tool:Deformation:Inflate", inflate)
     path = str(zbc.get_active_tool_path() or "")
-    return {
+    after, measurement_error = _safe_mesh_count(zbc, 1, with_diagnostic=True)
+    result = {
         "active_tool_path": path,
         "subtool_name": _subtool_name(path),
         "subdivision_levels": subdivision_levels,
         "polish": polish,
         "inflate": inflate,
+        "face_count_before": before,
+        "face_count_after": after,
     }
+    if measurement_error:
+        result["measurement_error"] = measurement_error
+    return result
 
 
 def _remesh_active_subtool(target_face_count: int, duplicate: bool) -> Dict[str, Any]:
@@ -510,13 +549,39 @@ def _remesh_active_subtool(target_face_count: int, duplicate: bool) -> Dict[str,
         required.append(duplicate_control)
     _require_controls(zbc, *required)
 
+    original_index = _safe_subtool_index(zbc)
+    subtool_count_before = _safe_subtool_count(zbc)
     face_count_before = int(zbc.query_mesh3d(1)[0])
     started = time.perf_counter()
-    with _quiet_ui_actions(zbc):
-        if duplicate:
-            zbc.press(duplicate_control)
-        zbc.set(target_control, target_face_count / 1000.0)
-        zbc.press(remesh_control)
+    duplicated = False
+    try:
+        with _quiet_ui_actions(zbc):
+            if duplicate:
+                zbc.press(duplicate_control)
+                duplicated = True
+            zbc.set(target_control, target_face_count / 1000.0)
+            zbc.press(remesh_control)
+    except Exception as exc:
+        rollback = "not_attempted"
+        if duplicated and original_index is not None:
+            try:
+                zbc.select_subtool(original_index)
+                rollback = "selection_restored"
+            except Exception:
+                rollback = "restore_failed"
+        return {
+            "success": False,
+            "error": "ZREMESHER_FAILED",
+            "message": str(exc),
+            "rollback_status": rollback,
+            "original_preserved": rollback == "selection_restored",
+            "duplicate_retained": duplicated,
+            "original_subtool_index": original_index,
+            "active_subtool_index_after": _safe_subtool_index(zbc),
+            "subtool_count_before": subtool_count_before,
+            "subtool_count_after": _safe_subtool_count(zbc),
+            "face_count_before": face_count_before,
+        }
     path = str(zbc.get_active_tool_path() or "")
     return {
         "active_tool_path": path,
@@ -544,6 +609,129 @@ def _inspect_active_mesh() -> Dict[str, Any]:
         "has_uvs": has_uvs,
         "mesh_area": float(zbc.query_mesh3d(8)[0]),
         "solid": bool(zbc.is_polymesh3d_solid()),
+    }
+
+
+def _safe_mesh_count(zbc: Any, property_id: int, with_diagnostic: bool = False):
+    try:
+        values = zbc.query_mesh3d(property_id)
+        if not values:
+            error = f"ZBrush returned no mesh count for property {property_id}"
+        else:
+            value = float(values[0])
+            if not math.isfinite(value) or value < 0:
+                error = f"ZBrush returned invalid mesh count for property {property_id}"
+            else:
+                return (int(value), None) if with_diagnostic else int(value)
+    except (TypeError, ValueError, IndexError, OverflowError, RuntimeError) as exc:
+        error = f"ZBrush mesh count query failed for property {property_id}: {exc}"
+    return (None, error) if with_diagnostic else None
+
+
+def _strict_mesh_count(zbc: Any, property_id: int) -> int:
+    values = zbc.query_mesh3d(property_id)
+    if not values:
+        return 0
+    value = float(values[0])
+    if not math.isfinite(value) or value < 0:
+        raise RuntimeError(f"ZBrush returned invalid mesh count for property {property_id}")
+    return int(value)
+
+
+def _safe_subtool_index(zbc: Any) -> Optional[int]:
+    try:
+        return int(zbc.get_active_subtool_index())
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _safe_subtool_count(zbc: Any) -> Optional[int]:
+    try:
+        return int(zbc.get_subtool_count())
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _query_float_values(zbc: Any, property_id: int) -> list[float]:
+    try:
+        return [float(value) for value in zbc.query_mesh3d(property_id)]
+    except (TypeError, ValueError, OverflowError):
+        return []
+
+
+def _safe_subdivision_level(zbc: Any) -> Optional[int]:
+    control = "Tool:Geometry:SDiv"
+    try:
+        if not zbc.exists(control):
+            return None
+        value = float(zbc.get(control))
+        return int(value) if math.isfinite(value) and value >= 0 else None
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _export_model_state() -> Dict[str, Any]:
+    """Return the portable model-state contract from host-visible ZBrush data."""
+    zbc = _import_zbc()
+    active_index = int(zbc.get_active_subtool_index())
+    subtool_count = int(zbc.get_subtool_count())
+    path = str(zbc.get_active_tool_path() or "")
+    active_tool_filename = _subtool_name(path)
+    name = "unavailable:active-subtool-name"
+    subtools = []
+    for index in range(subtool_count):
+        status = int(zbc.get_subtool_status(index))
+        subtools.append(
+            {
+                "index": index,
+                "visible": bool(status & 0x01),
+                "raw_status": status,
+                "folder_visible": bool(status & 0x02),
+                "lock_state": "unavailable",
+                "active": index == active_index,
+            }
+        )
+    uv_bounds = _query_float_values(zbc, 3)
+    raw_bounds = _query_float_values(zbc, 2)
+    if raw_bounds and (len(raw_bounds) != 6 or not all(math.isfinite(value) for value in raw_bounds)):
+        raise RuntimeError("ZBrush returned invalid mesh bounds")
+    has_uvs = (
+        len(uv_bounds) == 4
+        and all(math.isfinite(value) for value in uv_bounds)
+        and uv_bounds[2] > uv_bounds[0]
+        and uv_bounds[3] > uv_bounds[1]
+    )
+    mesh = {
+        "name": name,
+        "uv_sets": 1 if has_uvs else 0,
+        "material": None,
+        "is_non_manifold": False,
+        "vertex_count": _strict_mesh_count(zbc, 0),
+        "face_count": _strict_mesh_count(zbc, 1),
+        "uv_bounds": uv_bounds,
+        "solid": bool(zbc.is_polymesh3d_solid()),
+    }
+    if len(raw_bounds) == 6 and all(math.isfinite(value) for value in raw_bounds):
+        mesh["bounds"] = {"min": raw_bounds[:3], "max": raw_bounds[3:]}
+    else:
+        mesh["bounds_unavailable"] = True
+    subdivision_level = _safe_subdivision_level(zbc)
+    return {
+        "schema_name": "dcc-mcp/model-state",
+        "schema_version": 1,
+        "partial": True,
+        "unavailable": ["materials", "non_manifold", "euler", "hierarchy"] + ([] if len(raw_bounds) == 6 else ["parts"]),
+        "parts": [name],
+        "hierarchy": [],
+        "meshes": [mesh],
+        "objects": [{"name": name, "transform": {}, "subtool_index": active_index, "subtools": subtools}],
+        "active_subtool_index": active_index,
+        "subtool_count": subtool_count,
+        "active_subtool_name_unavailable": True,
+        "active_tool_filename": active_tool_filename,
+        "subtools": subtools,
+        "subdivision_levels": subdivision_level,
+        "subdivision_levels_unavailable": subdivision_level is None,
     }
 
 

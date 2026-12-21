@@ -6,7 +6,7 @@ Progressive loading stages for `dcc-mcp-zbrush`. Minimal mode loads **bootstrap 
 |-------|--------|----------------|
 | `bootstrap` | `zbrush-scripting` | yes |
 | `scene` | `zbrush-scene` | yes |
-| `authoring` | `zbrush-subtool`, `zbrush-brush` | no |
+| `authoring` | `zbrush-subtool`, `zbrush-brush`, `zbrush-model-state` | no |
 | `presentation` | `zbrush-viewport` | no |
 | `interchange` | `zbrush-interchange` | no |
 | `pipeline` | `zbrush-import-to-scene` | no |
@@ -20,6 +20,7 @@ Progressive loading stages for `dcc-mcp-zbrush`. Minimal mode loads **bootstrap 
 | Inspect active tool | `zbrush_scene__get_scene_info` → `zbrush_scene__list_subtools` |
 | Switch subtool | `load_skill("zbrush-subtool")` → `zbrush_subtool__select_subtool` |
 | Inspect mesh metrics | `load_skill("zbrush-subtool")` → `zbrush_subtool__inspect_active_mesh` |
+| Export modeling state | `load_skill("zbrush-model-state")` → `zbrush_model_state__export_model_state` |
 | Bake a mesh map | `zbrush_subtool__inspect_active_mesh` → `zbrush_subtool__bake_active_subtool_map` |
 | Create wrinkle brush | `load_skill("zbrush-brush")` → `zbrush_brush__create_wrinkle_brush` |
 | Capture turntable | `load_skill("zbrush-viewport")` → `zbrush_viewport__capture_turntable` |
@@ -35,6 +36,7 @@ Progressive loading stages for `dcc-mcp-zbrush`. Minimal mode loads **bootstrap 
 | `zbrush-scripting` | `execute_python`, `get_session_info` | thin-harness |
 | `zbrush-scene` | `get_scene_info`, `list_subtools` | domain |
 | `zbrush-subtool` | `select_subtool`, `get_subtool_status`, `inspect_active_mesh`, `remesh_active_subtool`, `refine_active_subtool`, `bake_active_subtool_map` | domain |
+| `zbrush-model-state` | `export_model_state` | verification |
 | `zbrush-brush` | `create_wrinkle_brush`, `load_wrinkle_brush` | domain |
 | `zbrush-viewport` | `capture_turntable` | domain |
 | `zbrush-interchange` | `export_active_subtool_obj` | domain |
