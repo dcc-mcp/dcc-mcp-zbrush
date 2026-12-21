@@ -56,7 +56,8 @@ def _collect(zbc: Any) -> Dict[str, Any]:
     active_index = int(zbc.get_active_subtool_index())
     subtool_count = int(zbc.get_subtool_count())
     active_path = str(zbc.get_active_tool_path() or "")
-    active_name = subtool_name_from_path(active_path) or "active-subtool"
+    active_tool_filename = subtool_name_from_path(active_path)
+    active_name = "unavailable:active-subtool-name"
     subtools = []
     for index in range(subtool_count):
         status = int(zbc.get_subtool_status(index))
@@ -116,7 +117,7 @@ def _collect(zbc: Any) -> Dict[str, Any]:
         "active_subtool_index": active_index,
         "subtool_count": subtool_count,
         "active_subtool_name_unavailable": True,
-        "active_tool_filename": active_name,
+        "active_tool_filename": active_tool_filename,
         "subtools": subtools,
         "subdivision_levels": subdivision_level,
         "subdivision_levels_unavailable": subdivision_level is None,

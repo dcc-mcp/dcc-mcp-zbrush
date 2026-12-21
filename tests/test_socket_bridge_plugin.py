@@ -11,6 +11,8 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import MagicMock, call
 
+import pytest
+
 from tests.test_skills import _load_script
 
 
@@ -325,10 +327,43 @@ def test_bridge_dispatches_model_state_with_raw_status_and_contract_fields() -> 
     assert state["hierarchy"] == []
     assert state["active_subtool_name_unavailable"] is True
     assert state["active_tool_filename"] == "signal_forge"
+    assert state["meshes"][0]["name"] == "unavailable:active-subtool-name"
+    assert state["parts"] == ["unavailable:active-subtool-name"]
+    assert state["objects"][0]["name"] == "unavailable:active-subtool-name"
 
     from dcc_mcp_core.verification import validate_state_export
 
     validate_state_export(state, "dcc-mcp/model-state")
+
+
+def test_bridge_refine_rejects_coercible_invalid_subdivision_levels() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    bridge._import_zbc = lambda: mock_zbc
+
+    for value in (True, 1.5):
+        response = bridge._handle_zbrush_request("refine_active_subtool", {"subdivision_levels": value}, 46)
+        assert response["result"]["success"] is False
+        assert response["result"]["error"] == "INVALID_SUBDIVISION_LEVELS"
+    mock_zbc.press.assert_not_called()
+
+
+def test_bridge_export_propagates_failed_measurement_instead_of_zero() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    mock_zbc.get_active_subtool_index.return_value = 0
+    mock_zbc.get_subtool_count.return_value = 1
+    mock_zbc.get_subtool_status.return_value = 1
+    mock_zbc.get_active_tool_path.return_value = "/ZBrush/hero.ZTL"
+    mock_zbc.query_mesh3d.side_effect = lambda property_id: (
+        (_ for _ in ()).throw(RuntimeError("host busy"))
+        if property_id == 0
+        else {1: [24.0], 2: [-1.0, -2.0, -3.0, 1.0, 2.0, 3.0], 3: []}[property_id]
+    )
+    bridge._import_zbc = lambda: mock_zbc
+
+    with pytest.raises(RuntimeError, match="host busy"):
+        bridge._export_model_state()
 
 
 def test_bridge_refine_isolates_post_edit_measurement_failure() -> None:

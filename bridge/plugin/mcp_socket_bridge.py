@@ -112,9 +112,9 @@ def _handle_zbrush_request(method: Any, params: Dict[str, Any], req_id: Any) -> 
             result = _get_subtool_status(None if index is None else int(index))
         elif method == "refine_active_subtool":
             result = _refine_active_subtool(
-                int(params.get("subdivision_levels", 1)),
-                float(params.get("polish", 0)),
-                float(params.get("inflate", 0)),
+                params.get("subdivision_levels", 1),
+                params.get("polish", 0),
+                params.get("inflate", 0),
             )
         elif method == "remesh_active_subtool":
             result = _remesh_active_subtool(
@@ -488,6 +488,15 @@ def _refine_active_subtool(
             "error": "INVALID_SUBDIVISION_LEVELS",
             "message": "subdivision_levels must be between 0 and 3",
         }
+    try:
+        polish = float(polish)
+        inflate = float(inflate)
+    except (TypeError, ValueError):
+        return {
+            "success": False,
+            "error": "INVALID_DEFORMATION_AMOUNT",
+            "message": "polish and inflate must be finite values between -100 and 100",
+        }
     if (
         not math.isfinite(polish)
         or not math.isfinite(inflate)
@@ -619,6 +628,16 @@ def _safe_mesh_count(zbc: Any, property_id: int, with_diagnostic: bool = False):
     return (None, error) if with_diagnostic else None
 
 
+def _strict_mesh_count(zbc: Any, property_id: int) -> int:
+    values = zbc.query_mesh3d(property_id)
+    if not values:
+        return 0
+    value = float(values[0])
+    if not math.isfinite(value) or value < 0:
+        raise RuntimeError(f"ZBrush returned invalid mesh count for property {property_id}")
+    return int(value)
+
+
 def _safe_subtool_index(zbc: Any) -> Optional[int]:
     try:
         return int(zbc.get_active_subtool_index())
@@ -657,7 +676,8 @@ def _export_model_state() -> Dict[str, Any]:
     active_index = int(zbc.get_active_subtool_index())
     subtool_count = int(zbc.get_subtool_count())
     path = str(zbc.get_active_tool_path() or "")
-    name = _subtool_name(path) or "active-subtool"
+    active_tool_filename = _subtool_name(path)
+    name = "unavailable:active-subtool-name"
     subtools = []
     for index in range(subtool_count):
         status = int(zbc.get_subtool_status(index))
@@ -686,8 +706,8 @@ def _export_model_state() -> Dict[str, Any]:
         "uv_sets": 1 if has_uvs else 0,
         "material": None,
         "is_non_manifold": False,
-        "vertex_count": _safe_mesh_count(zbc, 0) or 0,
-        "face_count": _safe_mesh_count(zbc, 1) or 0,
+        "vertex_count": _strict_mesh_count(zbc, 0),
+        "face_count": _strict_mesh_count(zbc, 1),
         "uv_bounds": uv_bounds,
         "solid": bool(zbc.is_polymesh3d_solid()),
     }
@@ -708,7 +728,7 @@ def _export_model_state() -> Dict[str, Any]:
         "active_subtool_index": active_index,
         "subtool_count": subtool_count,
         "active_subtool_name_unavailable": True,
-        "active_tool_filename": name,
+        "active_tool_filename": active_tool_filename,
         "subtools": subtools,
         "subdivision_levels": subdivision_level,
         "subdivision_levels_unavailable": subdivision_level is None,
