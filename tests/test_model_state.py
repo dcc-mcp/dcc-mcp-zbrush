@@ -34,7 +34,11 @@ def test_export_model_state_maps_mesh_and_explicit_unknown_checks() -> None:
     assert state["schema_name"] == "dcc-mcp/model-state"
     assert state["schema_version"] == 1
     assert state["partial"] is True
-    assert state["unavailable"] == ["materials", "non_manifold", "euler"]
+    assert state["unavailable"] == ["materials", "non_manifold", "euler", "hierarchy"]
+    assert state["hierarchy"] == []
+    assert state["active_subtool_name_unavailable"] is True
+    assert state["active_tool_filename"] == "hero.ZTL"
+    assert state["meshes"][0]["name"] == "hero.ZTL"
     assert state["meshes"][0]["vertex_count"] == 1234
     assert state["meshes"][0]["bounds"]["max"] == [1.0, 2.0, 3.0]
     assert state["subtools"][1]["active"] is True

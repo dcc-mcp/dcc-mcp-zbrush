@@ -107,10 +107,15 @@ def remesh_active_subtool(
     )
     if payload.get("success") is False:
         context = {key: value for key, value in payload.items() if key not in {"success", "message", "error"}}
+        prompt = (
+            "The original SubTool was preserved; inspect rollback_status before retrying."
+            if payload.get("original_preserved")
+            else "Inspect rollback_status and original_preserved before retrying; original preservation is not confirmed."
+        )
         return zb_error(
             payload.get("message", "ZRemesher failed"),
             payload.get("error", "ZREMESHER_FAILED"),
-            prompt="The original SubTool was preserved; inspect rollback_status before retrying.",
+            prompt=prompt,
             **context,
         )
     return zb_success(

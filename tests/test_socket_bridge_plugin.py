@@ -321,9 +321,27 @@ def test_bridge_dispatches_model_state_with_raw_status_and_contract_fields() -> 
         "active": True,
     }
 
+    assert state["unavailable"] == ["materials", "non_manifold", "euler", "hierarchy"]
+    assert state["hierarchy"] == []
+    assert state["active_subtool_name_unavailable"] is True
+    assert state["active_tool_filename"] == "signal_forge"
+
     from dcc_mcp_core.verification import validate_state_export
 
     validate_state_export(state, "dcc-mcp/model-state")
+
+
+def test_bridge_refine_isolates_post_edit_measurement_failure() -> None:
+    bridge = _load_bridge_plugin()
+    mock_zbc = MagicMock()
+    counts = iter([[100.0], [float("nan")]])
+    mock_zbc.query_mesh3d.side_effect = lambda property_id: next(counts)
+    bridge._import_zbc = lambda: mock_zbc
+
+    result = bridge._handle_zbrush_request("refine_active_subtool", {"subdivision_levels": 1}, 45)["result"]
+
+    assert result["face_count_after"] is None
+    assert "measurement_error" in result
 
 
 def test_embedded_and_sidecar_model_state_exports_are_equivalent() -> None:

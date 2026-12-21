@@ -12,7 +12,7 @@ from dcc_mcp_zbrush.api import with_zbrush, zb_success
 
 SCHEMA_NAME = "dcc-mcp/model-state"
 SCHEMA_VERSION = 1
-_UNAVAILABLE = ["materials", "non_manifold", "euler"]
+_UNAVAILABLE = ["materials", "non_manifold", "euler", "hierarchy"]
 
 
 def _bounds(values: List[float]) -> Dict[str, List[float]]:
@@ -103,7 +103,7 @@ def _collect(zbc: Any) -> Dict[str, Any]:
         "partial": True,
         "unavailable": list(_UNAVAILABLE) + ([] if len(mesh_bounds) == 6 else ["parts"]),
         "parts": [active_name],
-        "hierarchy": [f"subtool:{item['index']}" for item in subtools],
+        "hierarchy": [],
         "meshes": [mesh],
         "objects": [
             {
@@ -115,6 +115,8 @@ def _collect(zbc: Any) -> Dict[str, Any]:
         ],
         "active_subtool_index": active_index,
         "subtool_count": subtool_count,
+        "active_subtool_name_unavailable": True,
+        "active_tool_filename": active_name,
         "subtools": subtools,
         "subdivision_levels": subdivision_level,
         "subdivision_levels_unavailable": subdivision_level is None,

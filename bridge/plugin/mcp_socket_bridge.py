@@ -508,15 +508,19 @@ def _refine_active_subtool(
     if inflate:
         zbc.set("Tool:Deformation:Inflate", inflate)
     path = str(zbc.get_active_tool_path() or "")
-    return {
+    after, measurement_error = _safe_mesh_count(zbc, 1, with_diagnostic=True)
+    result = {
         "active_tool_path": path,
         "subtool_name": _subtool_name(path),
         "subdivision_levels": subdivision_levels,
         "polish": polish,
         "inflate": inflate,
         "face_count_before": before,
-        "face_count_after": _safe_mesh_count(zbc, 1),
+        "face_count_after": after,
     }
+    if measurement_error:
+        result["measurement_error"] = measurement_error
+    return result
 
 
 def _remesh_active_subtool(target_face_count: int, duplicate: bool) -> Dict[str, Any]:
@@ -599,17 +603,20 @@ def _inspect_active_mesh() -> Dict[str, Any]:
     }
 
 
-def _safe_mesh_count(zbc: Any, property_id: int) -> Optional[int]:
+def _safe_mesh_count(zbc: Any, property_id: int, with_diagnostic: bool = False):
     try:
         values = zbc.query_mesh3d(property_id)
         if not values:
-            return None
-        value = float(values[0])
-        if not math.isfinite(value) or value < 0:
-            raise RuntimeError(f"ZBrush returned invalid mesh count for property {property_id}")
-        return int(value)
-    except (TypeError, ValueError, IndexError, OverflowError):
-        return None
+            error = f"ZBrush returned no mesh count for property {property_id}"
+        else:
+            value = float(values[0])
+            if not math.isfinite(value) or value < 0:
+                error = f"ZBrush returned invalid mesh count for property {property_id}"
+            else:
+                return (int(value), None) if with_diagnostic else int(value)
+    except (TypeError, ValueError, IndexError, OverflowError, RuntimeError) as exc:
+        error = f"ZBrush mesh count query failed for property {property_id}: {exc}"
+    return (None, error) if with_diagnostic else None
 
 
 def _safe_subtool_index(zbc: Any) -> Optional[int]:
@@ -693,13 +700,15 @@ def _export_model_state() -> Dict[str, Any]:
         "schema_name": "dcc-mcp/model-state",
         "schema_version": 1,
         "partial": True,
-        "unavailable": ["materials", "non_manifold", "euler"] + ([] if len(raw_bounds) == 6 else ["parts"]),
+        "unavailable": ["materials", "non_manifold", "euler", "hierarchy"] + ([] if len(raw_bounds) == 6 else ["parts"]),
         "parts": [name],
-        "hierarchy": [f"subtool:{item['index']}" for item in subtools],
+        "hierarchy": [],
         "meshes": [mesh],
         "objects": [{"name": name, "transform": {}, "subtool_index": active_index, "subtools": subtools}],
         "active_subtool_index": active_index,
         "subtool_count": subtool_count,
+        "active_subtool_name_unavailable": True,
+        "active_tool_filename": name,
         "subtools": subtools,
         "subdivision_levels": subdivision_level,
         "subdivision_levels_unavailable": subdivision_level is None,

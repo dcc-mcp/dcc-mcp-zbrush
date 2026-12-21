@@ -17,8 +17,11 @@ it does not claim that ZBrush was launched.
    artifacts and compare them with `dcc-mcp-core`'s
    `validate_state_export(payload, "dcc-mcp/model-state")`.
 4. Verify that `raw_status` and `folder_visible` match the Modeling API, that
-   `lock_state` is explicitly `unavailable`, and that invalid or non-PolyMesh
-   bounds are reported as unavailable instead of producing non-finite values.
+   `lock_state` is explicitly `unavailable`, and that bounds behave as follows:
+   missing or empty bounds (for example a non-PolyMesh subtool) are reported
+   with `bounds_unavailable=True`, while non-empty malformed or non-finite
+   bounds are rejected with an error response instead of producing
+   non-finite values.
 5. Run bounded refine and duplicate-remesh operations. Confirm the returned
    before/after counts and that a forced ZRemesher failure reports
    `selection_restored`, preserves the original index, and retains the

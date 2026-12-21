@@ -37,26 +37,35 @@ def _refine(
     if inflate:
         zbc.set("Tool:Deformation:Inflate", float(inflate))
     path = str(zbc.get_active_tool_path() or "")
-    return {
+    after, measurement_error = _mesh_count(zbc, with_diagnostic=True)
+    result = {
         "active_tool_path": path,
         "subtool_name": subtool_name_from_path(path),
         "subdivision_levels": subdivision_levels,
         "polish": float(polish),
         "inflate": float(inflate),
         "face_count_before": before,
-        "face_count_after": _mesh_count(zbc),
+        "face_count_after": after,
     }
+    if measurement_error:
+        result["measurement_error"] = measurement_error
+    return result
 
 
-def _mesh_count(zbc, property_id: int = 1):
+def _mesh_count(zbc, property_id: int = 1, with_diagnostic: bool = False):
     try:
         values = zbc.query_mesh3d(property_id)
         if not values:
-            return None
-        value = float(values[0])
-        return int(value) if value >= 0 else None
-    except (TypeError, ValueError, IndexError, OverflowError):
-        return None
+            error = f"ZBrush returned no mesh count for property {property_id}"
+        else:
+            value = float(values[0])
+            if not math.isfinite(value) or value < 0:
+                error = f"ZBrush returned invalid mesh count for property {property_id}"
+            else:
+                return (int(value), None) if with_diagnostic else int(value)
+    except (TypeError, ValueError, IndexError, OverflowError, RuntimeError) as exc:
+        error = f"ZBrush mesh count query failed for property {property_id}: {exc}"
+    return (None, error) if with_diagnostic else None
 
 
 @skill_entry
