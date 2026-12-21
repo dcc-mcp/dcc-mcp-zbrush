@@ -5,19 +5,17 @@ that binds it to a snapshot has to fail closed: every test here either proves a
 real change is caught or that a cosmetic one is not, and none of them may pass
 by asserting nothing.
 
-This file is the shared kit copy and is byte-identical across repositories. Two
-portability rules keep it that way:
+This file is derived from the shared kit copy, but fails closed when PyYAML
+is missing instead of skipping silently. Two rules reflect that setup:
 
-* The checker is loaded from its path rather than imported as a package, so the
-  kit drops into a repository without any ``sys.path`` plumbing: it works
-  whether or not ``tests/`` is a package, and whether or not the repository's
-  pytest configuration puts the repository root on ``sys.path``.
-* PyYAML is requested through ``pytest.importorskip`` instead of a plain
-  import. A repository whose test environment does not carry PyYAML yet skips
-  this module instead of failing collection, so onboarding cannot land a red
-  suite. Where PyYAML is present the skip is a no-op and every assertion below
-  runs. The enforcement point is always explicit: either the repository's
-  ``pytest tests/`` run or the named ``release-workflow-integrity`` CI job.
+* The checker is loaded from its path rather than imported as a package, so it
+  works whether or not ``tests/`` is a package, and whether or not the
+  repository's pytest configuration puts the repository root on ``sys.path``.
+* PyYAML is imported directly instead of through ``pytest.importorskip``, so a
+  test environment that drops PyYAML fails collection loudly instead of
+  silently skipping every assertion below. The standalone
+  ``release-workflow-integrity`` CI job also installs ``pytest`` and ``pyyaml``
+  explicitly.
 """
 
 from __future__ import annotations
@@ -29,8 +27,7 @@ import subprocess
 import sys
 
 import pytest
-
-yaml = pytest.importorskip("yaml", reason="the release workflow digest checker needs PyYAML")
+import yaml
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 _CHECKER_PATH = _REPO_ROOT / "scripts" / "ci" / "check_release_workflow_digest.py"
