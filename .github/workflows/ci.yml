@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:macos')) && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest","windows-latest"]') }}
         python-version: ["3.10", "3.11", "3.12"]
 
     steps:
@@ -241,3 +241,4 @@ jobs:
             python scripts/ci/check_release_workflow_digest.py --print-digest
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
