@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.38](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.37...v0.2.38) (2026-12-24)
+
+
+### Features
+
+* add ZBrush modeling state export ([#127](https://github.com/dcc-mcp/dcc-mcp-zbrush/issues/127)) ([9787405](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/97874057032d050c9f0c245e63ef38c816b7e7f4))
+
+
+### Documentation
+
+* align PRD embedded and sidecar mode guidance with README ([#128](https://github.com/dcc-mcp/dcc-mcp-zbrush/issues/128)) ([3b88a28](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/3b88a282305abefb118bfc9a5d61aca4956f84a1))
+
 ## [0.2.37](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.36...v0.2.37) (2026-12-16)
 
 
