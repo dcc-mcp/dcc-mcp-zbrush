@@ -280,14 +280,19 @@ def test_normal_calls_keep_the_long_timeout(monkeypatch):
 
 
 def test_connect_raises_blocked_instead_of_half_connecting(monkeypatch):
-    from dcc_mcp_zbrush.bridge import SocketBridge, ZBrushBlockedError
+    from dcc_mcp_zbrush.bridge import SocketBridge, ZBrushBlockedError, ZBrushBridgeError
 
-    bridge = SocketBridge(host="127.0.0.1", port=9876)
-    monkeypatch.setattr(bridge, "_send", MagicMock(side_effect=TimeoutError("no reply")))
+    bridge = SocketBridge(host="127.0.0.1", port=9876, busy_retries=3, busy_backoff_sec=0)
+    send = MagicMock(side_effect=TimeoutError("no reply"))
+    monkeypatch.setattr(bridge, "_send", send)
 
-    with pytest.raises(ZBrushBlockedError):
+    with pytest.raises(ZBrushBlockedError) as caught:
         bridge.connect()
 
+    # Blocked is a client-side verdict (RuntimeError, not an RPC error code)
+    # and must never be retried blind.
+    assert not isinstance(caught.value, ZBrushBridgeError)
+    assert send.call_count == 1
     assert bridge.is_connected() is False
 
 
@@ -338,8 +343,13 @@ def test_call_gives_up_after_the_configured_retries(monkeypatch):
     assert len(attempts) == 3
 
 
-def test_call_does_not_retry_blocked_or_non_retryable_errors(monkeypatch):
-    """Only a servable busy host is waited out; everything else fails fast."""
+def test_call_does_not_retry_non_busy_or_non_retryable_errors(monkeypatch):
+    """Only a retryable -32001 busy reply is waited out; everything else fails fast.
+
+    Blocked hosts have no RPC error code: they are classified client-side by
+    ``probe()`` / ``connect()`` raising ``ZBrushBlockedError`` (covered by
+    ``test_connect_raises_blocked_instead_of_half_connecting``).
+    """
     from dcc_mcp_zbrush.bridge import SocketBridge, ZBrushBridgeError
 
     bridge = SocketBridge(host="127.0.0.1", port=9876, busy_retries=3, busy_backoff_sec=0)
@@ -351,11 +361,13 @@ def test_call_does_not_retry_blocked_or_non_retryable_errors(monkeypatch):
             "id": 1,
             "error": {"code": -32001, "message": "busy", "data": {"retryable": False}},
         },
-        # A blocked host: inside a native call, must never be retried.
+        # A real non-busy RPC code (-32002 timeout/unknown): production never
+        # marks it retryable; inject retryable=True here to verify call()
+        # strictly requires code == -32001 before retrying.
         {
             "jsonrpc": "2.0",
             "id": 1,
-            "error": {"code": -32003, "message": "blocked", "data": {"retryable": True}},
+            "error": {"code": -32002, "message": "timeout", "data": {"retryable": True}},
         },
     ]
     for response in responses:
