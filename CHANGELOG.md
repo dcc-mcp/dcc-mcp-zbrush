@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.39](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.38...v0.2.39) (2026-12-26)
+
+
+### Documentation
+
+* refresh the generated DCC Buddy host matrix pointer ([#134](https://github.com/dcc-mcp/dcc-mcp-zbrush/issues/134)) ([7263cec](https://github.com/dcc-mcp/dcc-mcp-zbrush/commit/7263cecfc34a10dec6f5872e343339eb2a1204cb))
+
 ## [0.2.38](https://github.com/dcc-mcp/dcc-mcp-zbrush/compare/v0.2.37...v0.2.38) (2026-12-24)
 
 
